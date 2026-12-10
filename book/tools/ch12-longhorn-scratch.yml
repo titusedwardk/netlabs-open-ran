@@ -1,0 +1,42 @@
+# Prerequisite: exactly two eligible scratch disks on different data nodes,
+# already tagged ch12-scratch, with no production replicas on either disk.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: ch12-longhorn-scratch}
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: '2'
+  fsType: ext4
+  nodeSelector: netlabs5g-storage
+  diskSelector: ch12-scratch
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: ch12-longhorn-scratch, namespace: monitoring}
+spec:
+  storageClassName: ch12-longhorn-scratch
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: ch12-longhorn-scratch, namespace: monitoring}
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  tolerations:
+  - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+  containers:
+  - name: scratch
+    image: python:3.12-slim
+    imagePullPolicy: Never
+    command: [sh, -ec, 'printf "%s\n" ch12-storage-sentinel > /data/sentinel; exec sleep infinity']
+    resources:
+      requests: {cpu: 10m, memory: 16Mi}
+      limits: {memory: 64Mi}
+    volumeMounts: [{name: scratch, mountPath: /data}]
+  volumes:
+  - name: scratch
+    persistentVolumeClaim: {claimName: ch12-longhorn-scratch}

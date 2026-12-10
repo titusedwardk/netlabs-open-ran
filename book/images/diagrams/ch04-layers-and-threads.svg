@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 650" role="img" aria-labelledby="title desc">
+<title id="title">OAI gNB protocol layers and selected execution paths</title>
+<desc id="desc">Protocol layers in a monolithic gNB are separate from its thread arrangement. NGAP connects to AMF on N2 SCTP 38412, GTP-U connects to UPF on N3 UDP 2152. RU and L1 processing exchange work using named queues.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#17384b"/></marker></defs>
+<rect width="1000" height="650" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#17384b">
+<text x="35" y="34">OAI monolithic gNB: logical layers and real execution names</text>
+<text x="35" y="63">One protocol layer does not imply one thread. Selected source paths are shown.</text>
+<g fill="#e9f2f5" stroke="#17384b" stroke-width="1.5">
+<rect x="35" y="90" width="410" height="80" rx="5"/><rect x="35" y="205" width="410" height="80" rx="5"/>
+<rect x="35" y="320" width="410" height="80" rx="5"/><rect x="35" y="435" width="410" height="80" rx="5"/>
+<rect x="540" y="205" width="425" height="80" rx="5"/><rect x="540" y="320" width="425" height="80" rx="5"/><rect x="540" y="435" width="425" height="80" rx="5"/>
+</g>
+<text x="52" y="117">openair3/: NGAP / NAS; GTP-U</text><text x="52" y="145">N2: SCTP 38412; N3: UDP 2152</text>
+<text x="52" y="232">openair2/: RRC; SDAP / PDCP / RLC</text><text x="52" y="260">Radio-control and user-data bearers</text>
+<text x="52" y="347">openair2/: MAC scheduling</text><text x="52" y="375">Resource grants; uplink indications</text>
+<text x="52" y="462">openair1/: PHY</text><text x="52" y="490">Decode / generate digital I/Q samples</text>
+<text x="557" y="232">L1_rx_thread() → rx_func()</text><text x="557" y="260">resp_L1 → decode → NR_UL_indication()</text>
+<text x="557" y="347">L1_tx_thread() → tx_func()</text><text x="557" y="375">pull L1_tx_out → transmit processing</text>
+<text x="557" y="462">ru_thread() in executables/nr-ru.c</text><text x="557" y="490">Sample input/output; radio-unit coordination</text>
+<g stroke="#17384b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M240 205V170"/><path d="M240 320V285"/><path d="M240 435V400"/>
+<path d="M754 435V400"/><path d="M965 475H980V245H965"/><path d="M540 245H475V360H445"/>
+</g>
+<text x="251" y="191">signalling</text><text x="251" y="306">radio bearers</text><text x="251" y="421">decoded data</text>
+<text x="974" y="426" transform="rotate(-90 974 426)">resp_L1</text><text x="766" y="421">sample work</text><text x="483" y="305" transform="rotate(-90 483 305)">UL indication</text>
+<text x="35" y="555">Receive completion: rx_func() posts to L1_rx_out after its uplink indication.</text>
+<text x="35" y="583">executables/ integrates the layers; radio/ supplies the selected device backend.</text>
+<text x="35" y="611">Thread/queue names: executables/nr-gnb.c. Topology depends on configuration.</text>
+</g></svg>

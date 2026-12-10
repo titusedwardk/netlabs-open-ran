@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 680" role="img" aria-labelledby="title desc">
+<title id="title">USIM and ISIM public file map</title><desc id="desc">Master file branches to ICCID, USIM subscription files, optional 5GS SUCI configuration, and ISIM multimedia identities. Secret authentication material is separate from public snapshots.</desc>
+<rect width="1000" height="680" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#17212b">
+<text x="35" y="35" font-size="20">UICC: one secure card, separate applications</text>
+<rect x="35" y="60" width="210" height="45" rx="5" fill="#e7f1f6" stroke="#0a709f"/><text x="53" y="88">MF — Master File</text>
+<g fill="none" stroke="#17212b" stroke-width="2"><path d="M65 105V575M65 140H100M65 200H100M65 575H100"/><path d="M130 230V460M130 260H165M130 300H165M130 340H165M130 380H165M130 420H165M130 460H165"/></g>
+<text x="110" y="145">EF.ICCID</text><text x="520" y="145">Physical card inventory identity</text>
+<rect x="100" y="175" width="260" height="50" rx="5" fill="#e7f1f6" stroke="#0a709f"/><text x="115" y="205">ADF.USIM</text><text x="520" y="205">Mobile subscription application</text>
+<text x="175" y="265">EF.IMSI + EF.AD</text><text x="520" y="265">Subscriber identity + MNC length</text>
+<text x="175" y="305">EF.SPN</text><text x="520" y="305">Display name and conditions</text>
+<text x="175" y="345">EF.HPLMNwAcT / OPLMNwAcT</text><text x="520" y="345">Home/operator selectors + technology</text>
+<text x="175" y="385">EF.PLMNwAcT / FPLMN</text><text x="520" y="385">User selector / forbidden networks</text>
+<text x="175" y="425">EF.LOCI / PSLOCI / EPSLOCI</text><text x="520" y="425">Stored location and update state</text>
+<text x="175" y="465">EF.UST</text><text x="520" y="465">Service bits bounded by actual file size</text>
+<path d="M130 460V520H165" fill="none" stroke="#17212b" stroke-width="2"/>
+<text x="175" y="510">DF.5GS (optional)</text><text x="195" y="535">EF.SUCI_Calc_Info</text><text x="520" y="515">Public home-network key/configuration</text><text x="520" y="540">A service bit cannot create this directory</text>
+<rect x="100" y="555" width="375" height="50" rx="5" fill="#e7f1f6" stroke="#0a709f"/><text x="115" y="585">ADF.ISIM → EF.IMPI / IMPU / DOMAIN</text><text x="520" y="585">IMS identities, independent of data attach</text>
+<rect x="35" y="625" width="930" height="35" rx="5" fill="#e7f1f6"/><text x="50" y="648">K / OPc / ADM / PIN / PUK: not recoverable from an ordinary public snapshot</text>
+</g></svg>

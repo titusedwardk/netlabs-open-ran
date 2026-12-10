@@ -1,0 +1,69 @@
+# promtool test rules alerts_test.yml  — alert rules (cloud/monitoring/rules/alerts.yml) fed with site-exporter series
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+# Tunnel fallback (ran/site/tcp_tunnel.py; site exporter netlabs5g_tunnel_*): s1 stays on TCP, s2 on UDP, s3 goes back to
+# UDP after 20 min, s4 has no fallback service (only installed 0 is exported), s5's SSH to the hub is down for good,
+# s6's SSH came back for one scrape at 15 min (the 30 min clock starts again).
+- interval: 1m
+  input_series:
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.11:9110",site="s1"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.11:9110",site="s1",transport="udp"}', values: '0x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.11:9110",site="s1",transport="tcp"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_ready{job="sites",instance="10.200.0.11:9110",site="s1"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.12:9110",site="s2"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.12:9110",site="s2",transport="udp"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.12:9110",site="s2",transport="tcp"}', values: '0x50'}
+  - {series: 'netlabs5g_tunnel_fallback_ready{job="sites",instance="10.200.0.12:9110",site="s2"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.13:9110",site="s3"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.13:9110",site="s3",transport="tcp"}', values: '1x20 0x30'}
+  - {series: 'netlabs5g_tunnel_fallback_ready{job="sites",instance="10.200.0.13:9110",site="s3"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.14:9110",site="s4"}', values: '0x50'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.15:9110",site="s5"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.15:9110",site="s5",transport="tcp"}', values: '0x50'}
+  - {series: 'netlabs5g_tunnel_fallback_ready{job="sites",instance="10.200.0.15:9110",site="s5"}', values: '0x50'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.16:9110",site="s6"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_ready{job="sites",instance="10.200.0.16:9110",site="s6"}', values: '0x14 1 0x35'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.11:9110",site="s1"}', values: '1x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.12:9110",site="s2"}', values: '1x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.13:9110",site="s3"}', values: '1x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.14:9110",site="s4"}', values: '1x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.15:9110",site="s5"}', values: '1x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.16:9110",site="s6"}', values: '1x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.17:9110",site="s7"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.17:9110",site="s7"}', values: '1x10 0x40'}
+  - {series: 'netlabs5g_tunnel_fallback_installed{job="sites",instance="10.200.0.18:9110",site="s8"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_transport{job="sites",instance="10.200.0.18:9110",site="s8",transport="tcp"}', values: '1x50'}
+  - {series: 'netlabs5g_tunnel_fallback_ready{job="sites",instance="10.200.0.18:9110",site="s8"}', values: '0x50'}
+  - {series: 'netlabs5g_gnb_up{job="sites",instance="10.200.0.18:9110",site="s8"}', values: '0x50'}
+  alert_rule_test:
+  - {eval_time: 24m, alertname: TunnelFallbackStopped, exp_alerts: []}
+  - eval_time: 27m
+    alertname: TunnelFallbackStopped
+    exp_alerts:
+    - exp_labels: {severity: warning, site: s7}
+      exp_annotations:
+        summary: "s7 TCP tunnel fallback service stopped: no safety net if UDP is blocked again (sudo netlabs5g-site tunnel-tcp status)"
+  - {eval_time: 29m, alertname: TunnelOnTcpFallback, exp_alerts: []}
+  - eval_time: 31m
+    alertname: TunnelOnTcpFallback
+    exp_alerts:
+    - exp_labels: {severity: warning, site: s1}
+      exp_annotations:
+        summary: "s1 tunnel running over TCP fallback (UDP to the hub blocked); cell OK, higher latency"
+  - {eval_time: 29m, alertname: TunnelFallbackNotReady, exp_alerts: []}
+  - eval_time: 31m
+    alertname: TunnelFallbackNotReady
+    exp_alerts:
+    - exp_labels: {severity: warning, site: s5}
+      exp_annotations:
+        summary: "s5 TCP tunnel fallback not ready (SSH to the hub or relay down): no safety net if UDP is blocked again"
+  - eval_time: 47m
+    alertname: TunnelFallbackNotReady
+    exp_alerts:
+    - exp_labels: {severity: warning, site: s5}
+      exp_annotations:
+        summary: "s5 TCP tunnel fallback not ready (SSH to the hub or relay down): no safety net if UDP is blocked again"
+    - exp_labels: {severity: warning, site: s6}
+      exp_annotations:
+        summary: "s6 TCP tunnel fallback not ready (SSH to the hub or relay down): no safety net if UDP is blocked again"

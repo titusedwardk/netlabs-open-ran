@@ -1,0 +1,89 @@
+# Loki (single binary, filesystem storage, 30 days): logs of the core and IMS pods (Grafana Alloy, 85-alloy.yaml) and
+# of every gNB site (the site exporter pushes its gNB log and the netlabs5g-gnb journal through the tunnel to
+# 10.10.0.246:3100, rate-capped at the site). Grafana datasource uid "loki".
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: loki-config, namespace: monitoring}
+data:
+  loki.yaml: |
+    auth_enabled: false
+    server: {http_listen_port: 3100, grpc_listen_port: 9096, log_level: warn}
+    common:
+      instance_addr: 127.0.0.1
+      path_prefix: /loki
+      storage: {filesystem: {chunks_directory: /loki/chunks, rules_directory: /loki/rules}}
+      replication_factor: 1
+      ring: {kvstore: {store: inmemory}}
+    schema_config:
+      configs:
+      - {from: "2026-01-01", store: tsdb, object_store: filesystem, schema: v13, index: {prefix: index_, period: 24h}}
+    limits_config:
+      retention_period: 720h
+      ingestion_rate_mb: 8
+      ingestion_burst_size_mb: 16
+      per_stream_rate_limit: 4MB
+      per_stream_rate_limit_burst: 8MB
+      reject_old_samples: true
+      reject_old_samples_max_age: 168h
+      allow_structured_metadata: true
+      volume_enabled: true
+    compactor:
+      working_directory: /loki/compactor
+      retention_enabled: true
+      delete_request_store: filesystem
+    analytics: {reporting_enabled: false}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: loki-data, namespace: monitoring}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 30Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loki, namespace: monitoring, labels: {app: loki}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: loki}}
+  template:
+    metadata: {labels: {app: loki}}
+    spec:
+      # placement:start
+      affinity: {"nodeAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": {"nodeSelectorTerms": [{"matchExpressions": [{"key": "netlabs5g.io/location", "operator": "In", "values": ["cloud"]}]}]}}}
+      tolerations: []
+      # placement:end
+      securityContext: {runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      containers:
+      - name: loki
+        image: grafana/loki:3.7.8
+        args: [-config.file=/etc/loki/loki.yaml]
+        ports: [{containerPort: 3100, name: http}]
+        readinessProbe: {httpGet: {path: /ready, port: 3100}, initialDelaySeconds: 15}
+        resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 2Gi}}
+        volumeMounts:
+        - {name: config, mountPath: /etc/loki}
+        - {name: data, mountPath: /loki}
+      volumes:
+      - {name: config, configMap: {name: loki-config}}
+      - {name: data, persistentVolumeClaim: {claimName: loki-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: loki, namespace: monitoring}
+spec:
+  selector: {app: loki}
+  ports: [{name: http, port: 3100, targetPort: 3100}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loki-push
+  namespace: monitoring
+  annotations: {metallb.universe.tf/loadBalancerIPs: 10.10.0.246}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector: {app: loki}
+  ports: [{name: http, port: 3100, targetPort: 3100}]

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 475" role="img" aria-labelledby="title desc">
+  <title id="title">Two enrolled radio sites and one WireGuard hub</title>
+  <desc id="desc">The WAN carries N2 and N3 in WireGuard. The alternate TCP route carries the same inner traffic through a loopback relay.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M0 0L8 4L0 8Z" fill="#214e70"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="475" fill="#fff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172a3a">
+    <text x="36" y="32" font-weight="bold">Local radio paths and the shared backhaul</text>
+    <g fill="#eef5fa" stroke="#214e70" stroke-width="1.5">
+      <rect x="36" y="56" width="267" height="93" rx="8"/>
+      <rect x="36" y="277" width="267" height="93" rx="8"/>
+      <rect x="395" y="162" width="225" height="123" rx="8"/>
+      <rect x="714" y="104" width="250" height="79" rx="8"/>
+      <rect x="714" y="210" width="250" height="84" rx="8"/>
+      <rect x="714" y="322" width="250" height="79" rx="8"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="169" y="83" font-weight="bold">Site A · first spoke</text>
+      <text x="169" y="107">UE ↔ local FDD example</text>
+      <text x="169" y="130">netlabs5g · 10.200.0.3</text>
+      <text x="169" y="304" font-weight="bold">Site B · second spoke</text>
+      <text x="169" y="328">UE ↔ local TDD example</text>
+      <text x="169" y="351">netlabs5g · 10.200.0.4</text>
+      <text x="507" y="193" font-weight="bold">Single hub · wg0</text>
+      <text x="507" y="219">10.200.0.1 · UDP 51820</text>
+      <text x="507" y="247">One peer /32 per spoke</text>
+      <text x="507" y="269">IP forwarding</text>
+      <text x="839" y="135" font-weight="bold">AMF · 10.10.0.241</text>
+      <text x="839" y="160">N2 · NGAP over SCTP 38412</text>
+      <text x="839" y="242" font-weight="bold">Internet UPF · 10.10.0.242</text>
+      <text x="839" y="268">N3 · GTP-U over UDP 2152</text>
+      <text x="839" y="353" font-weight="bold">IMS UPF · 10.10.0.243</text>
+      <text x="839" y="378">N3 · GTP-U over UDP 2152</text>
+    </g>
+    <g fill="none" stroke="#214e70" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)">
+      <path d="M307 115H347V189H390"/>
+      <path d="M307 308H347V256H390"/>
+      <path d="M624 189H660V144H709"/>
+      <path d="M624 244H709"/>
+      <path d="M624 270H663V359H709"/>
+    </g>
+    <text x="318" y="94">UDP 51820</text>
+    <text x="318" y="331">UDP 51820</text>
+    <rect x="36" y="418" width="928" height="38" rx="6" fill="#e7f4ed" stroke="#214e70"/>
+    <text x="54" y="442">Fallback · site UDP :51821 → outbound SSH :22 → hub TCP :51822 → hub WireGuard UDP :51820</text>
+  </g>
+</svg>

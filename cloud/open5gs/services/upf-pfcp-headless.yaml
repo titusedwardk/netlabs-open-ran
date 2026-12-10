@@ -1,0 +1,17 @@
+# PFCP must never go through a ClusterIP: kube-proxy's UDP NAT/conntrack corrupts PFCP heartbeats and the
+# SMF keeps tearing the association down (Part 3 defect 4.5; the same failure hit the ims UPF on 2026-09-28).
+# Headless => the SMF resolves the name straight to the UPF pod IP. publishNotReadyAddresses lets the UPF
+# resolve its own advertise name while it is still starting.
+apiVersion: v1
+kind: Service
+metadata:
+  name: open5gs-upf-pfcp
+  namespace: open5gs
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/instance: open5gs
+    app.kubernetes.io/name: upf
+  ports:
+    - {name: pfcp, port: 8805, targetPort: 8805, protocol: UDP}

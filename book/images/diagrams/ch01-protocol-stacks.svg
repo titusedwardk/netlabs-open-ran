@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 940" role="img" aria-labelledby="title desc">
+  <title id="title">Control and user planes have different endpoints</title>
+  <desc id="desc">NAS terminates at the AMF, RRC at the gNB. User packets cross SDAP and lower radio layers, then GTP-U between gNB and UPF. SMF controls the UPF using PFCP, outside the user-packet path.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+  <rect width="1000" height="940" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172b3a">
+    <text x="30" y="35" font-weight="bold">Control plane — configure access and sessions</text>
+    <text x="45" y="80" font-weight="bold">UE</text><text x="360" y="80" font-weight="bold">gNB: 10.10.0.50</text><text x="760" y="80" font-weight="bold">AMF: 10.10.0.241</text>
+    <rect x="30" y="105" width="210" height="245" rx="5" fill="#e9eef2" stroke="#172b3a"/>
+    <rect x="345" y="155" width="220" height="195" rx="5" fill="#e9eef2" stroke="#172b3a"/>
+    <rect x="745" y="105" width="225" height="245" rx="5" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="50" y="135">NAS</text><text x="50" y="183">RRC</text><text x="50" y="223">PDCP</text><text x="50" y="263">RLC / MAC</text><text x="50" y="313">PHY</text>
+    <text x="365" y="183">RRC terminates here</text><text x="365" y="223">PDCP</text><text x="365" y="263">RLC / MAC</text><text x="365" y="313">PHY</text>
+    <text x="765" y="135">NAS terminates here</text><text x="765" y="223">NGAP</text><text x="765" y="263">SCTP</text><text x="765" y="313">IP</text>
+    <path d="M240 130H745" stroke="#0a709f" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#arrow)"/>
+    <text x="310" y="116">N1: logical NAS relationship</text>
+    <path d="M240 310H345" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="265" y="290">Uu</text>
+    <path d="M565 235H745" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="591" y="210" font-size="14">N2: NGAP</text><text x="579" y="266" font-size="14">SCTP 38412 / IP</text>
+    <text x="30" y="392">RRC carries NAS on radio; the gNB forwards NAS inside NGAP towards the AMF.</text>
+    <path d="M30 430H970" stroke="#172b3a"/>
+    <text x="30" y="470" font-weight="bold">User plane — carry application packets</text>
+    <text x="45" y="512" font-weight="bold">UE</text><text x="360" y="512" font-weight="bold">gNB: 10.10.0.50</text><text x="760" y="512" font-weight="bold">UPF: .242 or .243</text>
+    <rect x="30" y="535" width="210" height="245" rx="5" fill="#e9eef2" stroke="#172b3a"/>
+    <rect x="345" y="535" width="220" height="245" rx="5" fill="#e9eef2" stroke="#172b3a"/>
+    <rect x="745" y="535" width="225" height="245" rx="5" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="50" y="567">Application IP packet</text><text x="50" y="605">SDAP / PDCP</text><text x="50" y="645">RLC / MAC</text><text x="50" y="685">PHY</text><text x="50" y="752" font-size="14">QoS flow → radio bearer</text>
+    <text x="365" y="567">SDAP / PDCP</text><text x="365" y="605">RLC / MAC</text><text x="365" y="685">PHY</text><text x="365" y="752">GTP-U / UDP / IP</text><text x="365" y="645" font-size="14">Radio ↔ N3 tunnel mapping</text>
+    <path d="M345 710H565" stroke="#172b3a"/>
+    <text x="765" y="567">Original IP packet</text><text x="765" y="605">N6 → data network</text><text x="765" y="752">GTP-U / UDP / IP</text><text x="765" y="685" font-size="14">N4-installed forwarding rules</text>
+    <path d="M240 680H345" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="265" y="659">Uu</text>
+    <path d="M565 745H745" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="603" y="720">N3: GTP-U</text><text x="597" y="775">UDP 2152 / IP</text>
+    <rect x="345" y="825" width="220" height="70" rx="5" fill="#ffffff" stroke="#b9621e" stroke-width="2"/>
+    <text x="365" y="856" font-weight="bold">SMF: control only</text><text x="365" y="880" font-size="14">not in application data path</text>
+    <path d="M565 859H855V780" fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="598" y="844">N4: PFCP / UDP 8805</text>
+    <text x="30" y="925" font-size="14">Steady-state schematic; initial access uses message-specific radio paths before full bearers exist.</text>
+  </g>
+</svg>

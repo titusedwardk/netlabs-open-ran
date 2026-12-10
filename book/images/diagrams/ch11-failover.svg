@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 480" role="img" aria-labelledby="title desc">
+  <title id="title">Placement and recovery after primary loss</title>
+  <desc id="desc">Core and IMS workloads restart on the gNB node. The cloud voter retains quorum, and only the healthy standby volume copy is used during the failure.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#214e70"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="480" fill="#fff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172a3a">
+    <text x="32" y="34" font-weight="bold">Primary loss and return · the routed service addresses stay stable</text>
+    <g stroke-width="1.5">
+      <rect x="32" y="63" width="295" height="140" rx="8" fill="#fff" stroke="#214e70"/>
+      <rect x="353" y="63" width="295" height="140" rx="8" fill="#eef5fa" stroke="#214e70"/>
+      <rect x="674" y="63" width="294" height="140" rx="8" fill="#eef5fa" stroke="#214e70"/>
+      <rect x="32" y="281" width="295" height="117" rx="8" fill="#eef5fa" stroke="#214e70"/>
+      <rect x="353" y="281" width="295" height="117" rx="8" fill="#eef5fa" stroke="#214e70"/>
+      <rect x="674" y="281" width="294" height="117" rx="8" fill="#e7f4ed" stroke="#214e70"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="179" y="95" font-weight="bold">Primary unavailable</text>
+      <text x="179" y="126">Critical pods evict after taint</text>
+      <text x="179" y="152">Primary-only work waits</text>
+      <text x="179" y="176">Primary copy inaccessible</text>
+      <text x="500" y="95" font-weight="bold">gNB node</text>
+      <text x="500" y="126">Critical set restarts here</text>
+      <text x="500" y="152">Attach from healthy replica</text>
+      <text x="500" y="176">Local host gNB can remain up</text>
+      <text x="821" y="95" font-weight="bold">Cloud voter</text>
+      <text x="821" y="126">gNB node + voter = quorum 2</text>
+      <text x="821" y="152">Independent hub relay</text>
+      <text x="821" y="176">No subscriber data replica</text>
+      <text x="179" y="313" font-weight="bold">1 · Rebind core</text>
+      <text x="179" y="340">New UPF endpoints on N4</text>
+      <text x="179" y="366">SMF rollout, then AMF</text>
+      <text x="500" y="313" font-weight="bold">2 · Prove subscriber service</text>
+      <text x="500" y="340">N2 :38412 and N3 :2152</text>
+      <text x="500" y="366">Fresh registration and packets</text>
+      <text x="821" y="313" font-weight="bold">3 · Recover and verify</text>
+      <text x="821" y="340">Rebuild the second replica</text>
+      <text x="821" y="366">Then deliberately fail back</text>
+    </g>
+    <g fill="none" stroke="#214e70" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M500 208V245H180V275"/>
+      <path d="M330 339H350"/>
+      <path d="M651 339H671"/>
+    </g>
+    <text x="32" y="447">AMF 10.201.0.241 · internet UPF 10.201.0.242 · IMS UPF 10.201.0.243</text>
+  </g>
+</svg>

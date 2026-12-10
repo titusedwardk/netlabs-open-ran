@@ -1,0 +1,62 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+# Registered node NotReady; an unrelated cloud node must not trigger this alert.
+- interval: 1m
+  input_series:
+  - {series: 'netlabs5g_compute_registered{node="dell-worker",tunnel_ip="10.200.0.100"}', values: '1x20'}
+  - {series: 'kube_node_status_condition{node="dell-worker",condition="Ready",status="true"}', values: '0x20'}
+  - {series: 'kube_node_status_condition{node="worker",condition="Ready",status="true"}', values: '0x20'}
+  alert_rule_test:
+  - {eval_time: 9m, alertname: RemoteWorkerDown, exp_alerts: []}
+  - eval_time: 10m
+    alertname: RemoteWorkerDown
+    exp_alerts:
+    - exp_labels: {node: dell-worker, severity: critical, reason: NotReady}
+      exp_annotations: {summary: 'remote worker dell-worker unavailable (NotReady); cloud attach, SMS and alerts stay online'}
+# Last handshake at minute 1; no extra ten minute hold after it is already stale.
+- interval: 1m
+  input_series:
+  - {series: 'netlabs5g_compute_last_handshake_timestamp_seconds{node="dell-worker",tunnel_ip="10.200.0.100"}', values: '60x20'}
+  alert_rule_test:
+  - {eval_time: 10m, alertname: RemoteWorkerDown, exp_alerts: []}
+  - eval_time: 11m
+    alertname: RemoteWorkerDown
+    exp_alerts:
+    - exp_labels: {node: dell-worker, severity: critical, reason: WireGuard}
+      exp_annotations: {summary: 'remote worker dell-worker unavailable (WireGuard); cloud attach, SMS and alerts stay online'}
+# Missing/never-handshaken peer remains visible, even if wg show no longer lists it.
+- interval: 1m
+  input_series:
+  - {series: 'netlabs5g_compute_last_handshake_timestamp_seconds{node="dell-worker",tunnel_ip="10.200.0.100"}', values: '0x20'}
+  alert_rule_test:
+  - {eval_time: 9m, alertname: RemoteWorkerDown, exp_alerts: []}
+  - eval_time: 10m
+    alertname: RemoteWorkerDown
+    exp_alerts:
+    - exp_labels: {node: dell-worker, severity: critical, reason: PeerMissing}
+      exp_annotations: {summary: 'remote worker dell-worker unavailable (PeerMissing); cloud attach, SMS and alerts stay online'}
+# Healthy and cloud-only: no remote alert.
+- interval: 1m
+  input_series:
+  - {series: 'netlabs5g_compute_registered{node="dell-worker",tunnel_ip="10.200.0.100"}', values: '1x20'}
+  - {series: 'kube_node_status_condition{node="dell-worker",condition="Ready",status="true"}', values: '1x20'}
+  - {series: 'netlabs5g_compute_last_handshake_timestamp_seconds{node="dell-worker"}', values: '1+60x20'}
+  alert_rule_test:
+  - {eval_time: 20m, alertname: RemoteWorkerDown, exp_alerts: []}
+- interval: 1m
+  input_series: []
+  alert_rule_test:
+  - {eval_time: 20m, alertname: RemoteWorkerDown, exp_alerts: []}
+# AI failure uses its own warning, never the source of the core-function inhibit rule.
+- interval: 1m
+  input_series:
+  - {series: 'kube_deployment_status_replicas_available{namespace="ims",deployment="netlabs-ai-cp"}', values: '0x10'}
+  - {series: 'kube_deployment_spec_replicas{namespace="ims",deployment="netlabs-ai-cp"}', values: '1x10'}
+  alert_rule_test:
+  - {eval_time: 5m, alertname: CoreFunctionDown, exp_alerts: []}
+  - eval_time: 5m
+    alertname: AiFunctionDown
+    exp_alerts:
+    - exp_labels: {namespace: ims, deployment: netlabs-ai-cp, severity: warning}
+      exp_annotations: {summary: 'AI netlabs-ai-cp not running; cloud attach, ordinary SMS and alerts stay online'}

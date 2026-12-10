@@ -1,0 +1,14 @@
+diff --git a/openair1/PHY/NR_UE_TRANSPORT/nr_initial_sync.c b/openair1/PHY/NR_UE_TRANSPORT/nr_initial_sync.c
+index 31566fd..0c50c16 100644
+--- a/openair1/PHY/NR_UE_TRANSPORT/nr_initial_sync.c
++++ b/openair1/PHY/NR_UE_TRANSPORT/nr_initial_sync.c
+@@ -322,7 +322,8 @@ void nr_scan_ssb(void *arg)
+     nr_ssb_search_params_t search_params = {
+         .frame_parms = fp,
+         .rxdata = rxdata,
+-        .rxdata_size = fp->samples_per_frame,
++        // an SSB near the end of this frame may run on into the next buffered frame
++        .rxdata_size = (ssbInfo->nFrames - frame_id) * fp->samples_per_frame,
+         .ssb_start_subcarrier = ssbInfo->gscnInfo.ssbFirstSC,
+         .target_nid_cell = ssbInfo->targetNidCell,
+         .exclude_nid_cell = -1, // No exclusion for initial sync

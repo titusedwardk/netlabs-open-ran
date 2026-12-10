@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+<title id="title">Receive-only survey to reviewed cell plan</title><desc id="desc">Authorisation, phone and SDR constraints precede gain checks. Repeat downlink and uplink measurements, rank fully observed blocks, then check rasters and SIB1 before the human launches the cell in Chapter 6.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#172b4d"/></marker></defs>
+<rect width="1000" height="510" fill="white"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" stroke="#172b4d" stroke-width="1.5">
+<rect x="30" y="35" width="280" height="90" rx="6" fill="#e4edf5"/><rect x="360" y="35" width="280" height="90" rx="6" fill="#e4edf5"/><rect x="690" y="35" width="280" height="90" rx="6" fill="#e4edf5"/>
+<rect x="690" y="205" width="280" height="100" rx="6" fill="#d9eee8"/><rect x="360" y="205" width="280" height="100" rx="6" fill="#d9eee8"/><rect x="30" y="205" width="280" height="100" rx="6" fill="#d9eee8"/>
+<rect x="30" y="390" width="940" height="80" rx="6" fill="#e4edf5"/>
+<g marker-end="url(#arrow)" fill="none"><path d="M310 80H355"/><path d="M640 80H685"/><path d="M830 125V200"/><path d="M690 255H645"/><path d="M360 255H315"/><path d="M170 305V385"/><path d="M970 255H987V160H830V130"/></g>
+<g stroke="none"><text x="47" y="62">1. Written authorisation</text><text x="47" y="87">∩ phone NR bands ∩ SDR range</text><text x="47" y="111">∩ antenna/filter coverage</text>
+<text x="377" y="62">2. Independent RX board</text><text x="377" y="87">Fixed antenna and manual gain</text><text x="377" y="111">No clipping; no shared device</text>
+<text x="707" y="62">3. Receive DL and UL</text><text x="707" y="87">FDD: both paired ranges</text><text x="707" y="111">TDD: one range, multiple times</text>
+<text x="707" y="232">4. Repeat throughout the day</text><text x="707" y="258">Timestamp CSV / preserve IQ</text><text x="707" y="284">Missing data stays unknown</text>
+<text x="377" y="232">5. Rank quiet intervals</text><text x="377" y="258">Channel + two guards must fit</text><text x="377" y="284">Paired UL must also pass</text>
+<text x="47" y="232">6. Resolve grid coordinates</text><text x="47" y="258">Point A → SSB → CORESET#0</text><text x="47" y="284">Check SIB1 against interferers</text>
+<text x="205" y="350">reviewed parameters, never automatic transmission</text><text x="50" y="418">7. Chapter 6: human launches authorised cell; separate receiver verifies it</text><text x="50" y="447">SSB detection is one gate. MIB decoding, SIB1 decoding and UE registration are separate gates.</text>
+<text x="665" y="180">repeat, same settings</text></g></g></svg>

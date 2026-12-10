@@ -1,0 +1,18 @@
+diff --git a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
+index 8ba734a..68edd14 100644
+--- a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
++++ b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
+@@ -538,8 +538,11 @@ static int nr_process_mac_pdu(instance_t module_idP,
+ 
+       case UL_SCH_LCID_SINGLE_ENTRY_PHR:
+         if (harq_pid < 0) {
+-          LOG_E(NR_MAC, "Invalid HARQ PID %d\n", harq_pid);
+-          continue;
++          /* netLabs!UG fix: 'continue' skipped the pointer advance at the end of the loop, so a PHR in a Msg3
++           * (processed with harq_pid -1) looped forever on the same sub-header, stopping uplink processing and logging
++           * as fast as the disk allows (site-b, 1 Oct 2026: 3.3 GB in under a minute). Skip the CE instead. */
++          LOG_W(NR_MAC, "UE %04x: PHR without an UL HARQ process (Msg3), ignored\n", UE->rnti);
++          break;
+         }
+         NR_sched_pusch_t *sched_pusch = &sched_ctrl->ul_harq_processes[harq_pid].sched_pusch;
+ 

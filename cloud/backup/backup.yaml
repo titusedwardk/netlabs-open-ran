@@ -1,0 +1,121 @@
+# deploy.sh creates backup-code, backup-age-recipient and the mirror Secret in ims.
+# ims-mysql is passwordless root inside the cluster (cloud/ims/src/pyhss/pyhss_init.sh does `mysql -u root -h $MYSQL_IP`),
+# so the dump uses that. If a password is ever set, create Secret backup-mysql-auth (keys: user, password) in ims;
+# the references below are optional and are picked up on the next run. No credential values here.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: netlabs5g-backup, namespace: ims}
+spec:
+  schedule: '0 2 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata: {labels: {app: netlabs5g-backup}}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector: {kubernetes.io/hostname: control-plane}
+          tolerations:
+          - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+          initContainers:
+          - name: start
+            image: python:3.12.10-slim-bookworm
+            command: [python3, -c, 'import time; open("/ram/started", "w").write(str(time.time()))']
+            resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 100m, memory: 64Mi}}
+            volumeMounts: [{name: ram, mountPath: /ram}]
+          - name: mongo
+            image: mongo:8.0.4
+            command: [bash, /app/dump-mongo.sh]
+            resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: 500m, memory: 3Gi}}
+            volumeMounts: [{name: ram, mountPath: /ram}, {name: code, mountPath: /app, readOnly: true}]
+          - name: mysql
+            image: mysql:8.0.41
+            command: [bash, /app/dump-mysql.sh]
+            env:
+            - {name: MYSQL_HOST, value: ims-mysql.ims.svc}
+            - name: MYSQL_USER
+              valueFrom: {secretKeyRef: {name: backup-mysql-auth, key: user, optional: true}}
+            - name: MYSQL_PWD
+              valueFrom: {secretKeyRef: {name: backup-mysql-auth, key: password, optional: true}}
+            resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: 500m, memory: 3Gi}}
+            volumeMounts: [{name: ram, mountPath: /ram}, {name: code, mountPath: /app, readOnly: true}]
+          - name: encrypt
+            image: alpine:3.21.3
+            env: [{name: POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}]
+            # Alpine's signed package repository; exact age package, fail closed if removed.
+            command: [sh, -ec, 'apk add --no-cache age && sh /app/encrypt.sh']
+            resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 3Gi}}
+            volumeMounts:
+            - {name: ram, mountPath: /ram}
+            - {name: code, mountPath: /app, readOnly: true}
+            - {name: recipient, mountPath: /recipient, readOnly: true}
+            - {name: backup, mountPath: /backup}
+          containers:
+          - name: publish
+            image: python:3.12.10-slim-bookworm
+            command: [python3, /app/catalog.py]
+            env: [{name: POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}]
+            resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 500m, memory: 3Gi}}
+            volumeMounts:
+            - {name: ram, mountPath: /ram}
+            - {name: code, mountPath: /app, readOnly: true}
+            - {name: backup, mountPath: /backup}
+          volumes:
+          - {name: ram, emptyDir: {medium: Memory, sizeLimit: 2Gi}}
+          - {name: code, configMap: {name: backup-code}}
+          - {name: recipient, configMap: {name: backup-age-recipient}}
+          - {name: backup, hostPath: {path: /var/lib/netlabs5g-backup, type: DirectoryOrCreate}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: netlabs5g-backup-mirror, namespace: ims}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: netlabs5g-backup-mirror}}
+  template:
+    metadata: {labels: {app: netlabs5g-backup-mirror}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: control-plane}
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      containers:
+      - name: http
+        image: python:3.12.10-slim-bookworm
+        command: [python3, -B, /app/mirror.py]
+        env:
+        - name: MIRROR_TOKEN
+          valueFrom: {secretKeyRef: {name: netlabs5g-backup-mirror, key: token}}
+        ports: [{name: http, containerPort: 8088}]
+        readinessProbe: {tcpSocket: {port: http}, initialDelaySeconds: 2}
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 200m, memory: 128Mi}}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
+        volumeMounts:
+        - {name: code, mountPath: /app, readOnly: true}
+        - {name: backup, mountPath: /backup, readOnly: true}
+      volumes:
+      - {name: code, configMap: {name: backup-code}}
+      - {name: backup, hostPath: {path: /var/lib/netlabs5g-backup, type: DirectoryOrCreate}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: netlabs5g-backup-mirror, namespace: ims, annotations: {metallb.universe.tf/loadBalancerIPs: 10.10.0.248}}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector: {app: netlabs5g-backup-mirror}
+  ports: [{name: http, port: 8088, targetPort: http}]

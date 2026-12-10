@@ -1,0 +1,135 @@
+rule_files:
+- ch12-longhorn-rules.yml
+evaluation_interval: 15s
+tests:
+- name: Two responsive managers, a healthy and an unknown volume
+  interval: 1m
+  input_series:
+  - {series: 'up{job="longhorn",instance="a"}', values: '1+0x12'}
+  - {series: 'up{job="longhorn",instance="b"}', values: '1+0x12'}
+  - {series: 'kube_daemonset_status_desired_number_scheduled{namespace="longhorn-system",daemonset="longhorn-manager"}', values: '2+0x12'}
+  - {series: 'longhorn_volume_robustness{job="longhorn",volume="healthy"}', values: '1+0x12'}
+  - {series: 'longhorn_volume_robustness{job="longhorn",volume="unknown"}', values: '0+0x12'}
+  alert_rule_test:
+  - {eval_time: 12m, alertname: LonghornVolumeDegraded}
+  - {eval_time: 12m, alertname: LonghornVolumeFaulted}
+  - {eval_time: 12m, alertname: LonghornScrapeUnavailable}
+- name: Short rebuild stays quiet and sustained degradation fires only once per volume
+  interval: 1m
+  input_series:
+  - {series: 'up{job="longhorn",instance="a"}', values: '1+0x12'}
+  - {series: 'up{job="longhorn",instance="b"}', values: '1+0x12'}
+  - series: 'longhorn_volume_robustness{job="longhorn",instance="a",volume="test",pvc="scratch",pvc_namespace="default"}'
+    values: '2+0x10 1+0x1'
+  - series: 'longhorn_volume_robustness{job="longhorn",instance="b",volume="test",pvc="scratch",pvc_namespace="default"}'
+    values: '2+0x10 1+0x1'
+  - series: 'longhorn_volume_robustness{job="longhorn",volume="brief"}'
+    values: '2+0x8 1+0x3'
+  alert_rule_test:
+  - {eval_time: 9m, alertname: LonghornVolumeDegraded}
+  - eval_time: 10m
+    alertname: LonghornVolumeDegraded
+    exp_alerts:
+    - exp_labels: {volume: test, pvc: scratch, pvc_namespace: default, severity: warning}
+      exp_annotations: {summary: 'Longhorn volume test is running on fewer replicas than configured'}
+  - {eval_time: 11m, alertname: LonghornVolumeDegraded}
+- name: Faulted fires at one minute and clears when healthy
+  interval: 30s
+  input_series:
+  - {series: 'up{job="longhorn",instance="a"}', values: '1+0x4'}
+  - {series: 'longhorn_volume_robustness{job="longhorn",volume="test"}', values: '3+0x2 1+0x1'}
+  alert_rule_test:
+  - {eval_time: 30s, alertname: LonghornVolumeFaulted}
+  - eval_time: 1m
+    alertname: LonghornVolumeFaulted
+    exp_alerts:
+    - exp_labels: {volume: test, severity: critical}
+      exp_annotations: {summary: 'Longhorn volume test is faulted'}
+  - {eval_time: 1m30s, alertname: LonghornVolumeFaulted}
+  - {eval_time: 1m, alertname: LonghornVolumeDegraded}
+- name: A failed manager scrape is enough even with another manager up
+  interval: 1m
+  input_series:
+  - {series: 'up{job="longhorn",instance="a"}', values: '0+0x2 1'}
+  - {series: 'up{job="longhorn",instance="b"}', values: '1+0x3'}
+  alert_rule_test:
+  - {eval_time: 1m, alertname: LonghornScrapeUnavailable}
+  - eval_time: 2m
+    alertname: LonghornScrapeUnavailable
+    exp_alerts:
+    - exp_labels: {job: longhorn, severity: warning}
+      exp_annotations: {summary: 'Longhorn metrics are missing or a manager scrape is down'}
+  - {eval_time: 3m, alertname: LonghornScrapeUnavailable}
+- name: All targets absent
+  interval: 1m
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: LonghornScrapeUnavailable
+    exp_alerts:
+    - exp_labels: {job: longhorn, severity: warning}
+      exp_annotations: {summary: 'Longhorn metrics are missing or a manager scrape is down'}
+- name: One manager removed from discovery and its peer remains up
+  interval: 1m
+  input_series:
+  - {series: 'up{job="longhorn",instance="a"}', values: '1+0x3'}
+  - {series: 'up{job="longhorn",instance="b"}', values: '1 stale'}
+  - {series: 'kube_daemonset_status_desired_number_scheduled{namespace="longhorn-system",daemonset="longhorn-manager"}', values: '2+0x3'}
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: LonghornScrapeUnavailable
+    exp_alerts:
+    - exp_labels: {job: longhorn, severity: warning}
+      exp_annotations: {summary: 'Longhorn metrics are missing or a manager scrape is down'}
+- name: Fresh success, two failed periods, stage change and recovery
+  interval: 1m
+  input_series:
+  - {series: 'up{job="registration-probe",instance="a"}', values: '1+0x47'}
+  - {series: 'netlabs5g_probe_last_success_timestamp_seconds{job="registration-probe",instance="a"}', values: '0 60+0x44 2760+0x1'}
+  - {series: 'netlabs5g_probe_registration_success{job="registration-probe",instance="a",stage="registration"}', values: '_x14 0+0x13 stale'}
+  - {series: 'netlabs5g_probe_registration_success{job="registration-probe",instance="a",stage="pdu_session"}', values: '_x29 0+0x15 stale'}
+  alert_rule_test:
+  - {eval_time: 35m, alertname: FreshRegistrationFailing}
+  - eval_time: 36m
+    alertname: FreshRegistrationFailing
+    exp_alerts:
+    - exp_labels: {severity: warning}
+      exp_annotations: {summary: 'No recent successful fresh registration and traffic probe', stage: pdu_session}
+  - {eval_time: 46m, alertname: FreshRegistrationFailing}
+  - {eval_time: 46m, alertname: RegistrationProbeScrapeUnavailable}
+- name: Enabled probe that never succeeded gets the startup grace and reports the live stage
+  interval: 1m
+  input_series:
+  - {series: 'up{job="registration-probe",instance="a"}', values: '1+0x36'}
+  - {series: 'netlabs5g_probe_last_success_timestamp_seconds{job="registration-probe",instance="a"}', values: '0+0x36'}
+  - {series: 'netlabs5g_probe_registration_success{job="registration-probe",instance="a",stage="ng_setup"}', values: '0+0x36'}
+  alert_rule_test:
+  - {eval_time: 34m, alertname: FreshRegistrationFailing}
+  - eval_time: 35m
+    alertname: FreshRegistrationFailing
+    exp_alerts:
+    - exp_labels: {severity: warning}
+      exp_annotations: {summary: 'No recent successful fresh registration and traffic probe', stage: ng_setup}
+- name: A down probe fires both alert paths after their distinct thresholds
+  interval: 1m
+  input_series:
+  - {series: 'up{job="registration-probe",instance="a"}', values: '0+0x35'}
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: RegistrationProbeScrapeUnavailable
+    exp_alerts:
+    - exp_labels: {severity: warning}
+      exp_annotations: {summary: 'Fresh registration probe metrics are unavailable'}
+  - {eval_time: 34m, alertname: FreshRegistrationFailing}
+  - eval_time: 35m
+    alertname: FreshRegistrationFailing
+    exp_alerts:
+    - exp_labels: {severity: warning}
+      exp_annotations: {summary: 'No recent successful fresh registration and traffic probe', stage: no_recent_result}
+- name: An explicitly suspended probe does not alert
+  interval: 1m
+  input_series:
+  - {series: 'up{job="registration-probe",instance="a"}', values: '0+0x36'}
+  - {series: 'kube_deployment_spec_replicas{namespace="monitoring",deployment="netlabs5g-registration-probe"}', values: '0+0x36'}
+  alert_rule_test:
+  - {eval_time: 36m, alertname: FreshRegistrationFailing}
+  - {eval_time: 36m, alertname: RegistrationProbeScrapeUnavailable}

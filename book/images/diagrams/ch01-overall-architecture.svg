@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 930" role="img" aria-labelledby="title desc">
+  <title id="title">Default option B: radio, core, multimedia and RIC interfaces</title>
+  <desc id="desc">Phones use Uu to the SDR and gNB. The RAN host at 10.10.0.50 uses N2 to AMF .241, N3 to internet UPF .242 or IMS UPF .243, and E2 to RIC .247. SMF controls UPFs over N4. P-CSCF at 10.46.0.1 uses N5 policy.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+  <rect width="1000" height="930" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172b3a">
+    <text x="30" y="35" font-weight="bold">Option B — isolated LAN 10.10.0.0/24; router 10.10.0.1</text>
+    <rect x="30" y="80" width="245" height="100" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="50" y="110" font-weight="bold">UEs: phones / software UE</text>
+    <text x="50" y="140">internet: 10.45.0.0/16</text>
+    <text x="50" y="165">ims: 10.46.0.0/16</text>
+    <path d="M150 180V235" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="170" y="214">Uu: authorised RF channel</text>
+    <rect x="30" y="235" width="245" height="85" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="50" y="267" font-weight="bold">SDR: $SDR_SERIAL</text>
+    <text x="50" y="296">RF conversion + sample I/O</text>
+    <path d="M150 320V370" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="170" y="350">USB I/Q: split-8-style boundary</text>
+    <rect x="30" y="370" width="245" height="145" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="50" y="402" font-weight="bold">ran1: 10.10.0.50</text>
+    <text x="50" y="432">OAI gNB: CU/DU functions</text>
+    <text x="50" y="460">RRC + radio protocol stack</text>
+    <text x="50" y="489">E2 agent: optional telemetry</text>
+    <rect x="490" y="70" width="480" height="760" rx="6" fill="#ffffff" stroke="#172b3a" stroke-width="2"/>
+    <text x="510" y="100" font-weight="bold">core1: 10.10.0.11 — single Kubernetes server</text>
+    <rect x="510" y="125" width="440" height="75" rx="4" fill="#e9eef2"/>
+    <text x="530" y="154" font-weight="bold">AMF N2: 10.10.0.241</text>
+    <text x="530" y="180">Access, NAS registration and mobility</text>
+    <rect x="510" y="225" width="440" height="95" rx="4" fill="#e9eef2"/>
+    <text x="530" y="253" font-weight="bold">Core SBI control services: HTTP/2</text>
+    <text x="530" y="280">SMF · NRF · SCP · AUSF · UDM · UDR</text>
+    <text x="530" y="305">PCF · BSF · NSSF · SEPP; MongoDB + WebUI</text>
+    <path d="M730 200V225" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="510" y="370" width="440" height="95" rx="4" fill="#e9eef2"/>
+    <text x="530" y="400" font-weight="bold">Internet UPF N3: 10.10.0.242</text>
+    <text x="530" y="428">Gateway 10.45.0.1 → N6 → data network</text>
+    <text x="530" y="452" font-size="14">UE pool 10.45.0.0/16; baseline internet egress NAT</text>
+    <rect x="510" y="505" width="440" height="135" rx="4" fill="#e9eef2"/>
+    <text x="530" y="535" font-weight="bold">IMS UPF N3: 10.10.0.243</text>
+    <text x="530" y="563">N6: gateway + P-CSCF 10.46.0.1</text>
+    <text x="530" y="590">SIP / RTP → I-CSCF, S-CSCF, PyHSS, SMSC</text>
+    <text x="530" y="617" font-size="14">UE pool 10.46.0.0/16; phone-side addresses preserved</text>
+    <path d="M925 320V370" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="526" y="348">N4: SMF → both UPFs, PFCP / UDP 8805</text>
+    <path d="M950 275H980V485H930V505" fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M950 600H960V310H950" fill="none" stroke="#b9621e" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="530" y="666" font-size="14" fill="#b9621e">Dashed N5 path: P-CSCF ↔ PCF, HTTP/2</text>
+    <rect x="510" y="690" width="440" height="105" rx="4" fill="#e9eef2"/>
+    <text x="530" y="722" font-weight="bold">near-RT RIC E2: 10.10.0.247</text>
+    <text x="530" y="750">FlexRIC + monitoring xApps</text>
+    <text x="530" y="778">SCTP 36421; telemetry is a separate gate</text>
+    <path d="M275 402H390V160H510" fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="293" y="185" font-size="14">N2: SCTP 38412</text>
+    <path d="M275 430H510" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="291" y="417" font-size="14">N3: UDP 2152</text>
+    <path d="M275 460H390V570H510" fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="292" y="554" font-size="14">N3: UDP 2152</text>
+    <path d="M150 515V740H510" fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="183" y="722">E2: SCTP 36421</text>
+    <text x="30" y="870">N1 is logical UE ↔ AMF NAS signalling, carried through RRC and NGAP.</text>
+    <text x="30" y="899">Pod addresses change; the listed N2/N3/E2 Service addresses remain the planned LAN entry points.</text>
+  </g>
+</svg>

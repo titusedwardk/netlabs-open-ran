@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 635" role="img" aria-labelledby="title desc">
+<title id="title">Subscriber SMS versus cell broadcast</title><desc id="desc">SMSC delivers individual acknowledged messages through IMS. Ops public warning content is fetched by a site agent into a local file, polled by the gNB to schedule SIB8. These are separate paths.</desc>
+<defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#172b4d"/></marker></defs>
+<rect width="1000" height="635" fill="#fff"/>
+<g stroke="#172b4d" stroke-width="1.5" fill="#edf2f7"><rect x="20" y="70" width="183" height="88" rx="6"/><rect x="274" y="70" width="192" height="88" rx="6"/><rect x="539" y="70" width="191" height="88" rx="6"/><rect x="803" y="70" width="177" height="88" rx="6"/>
+<rect x="275" y="210" width="455" height="65" rx="6"/>
+<rect x="20" y="375" width="210" height="101" rx="6"/><rect x="284" y="375" width="200" height="101" rx="6"/><rect x="539" y="375" width="191" height="101" rx="6"/><rect x="803" y="375" width="177" height="101" rx="6"/>
+<g fill="none" marker-end="url(#a)"><path d="M203 108H274"/><path d="M466 108H539"/><path d="M730 108H803"/><path d="M635 158V210"/><path d="M891 158V184H635V158"/><path d="M230 411H284"/><path d="M484 411H539"/><path d="M730 411H803"/></g></g>
+<g font-family="sans-serif" font-size="16" fill="#172b4d"><text x="20" y="30">SMS: one stored message per recipient, with an end-to-end RP acknowledgement</text>
+<text x="38" y="99">Originating UE</text><text x="38" y="126">SMS-SUBMIT</text><text x="38" y="149">SIP MESSAGE</text>
+<text x="290" y="101">P-CSCF / S-CSCF</text><text x="290" y="128">5060 / 6060</text><text x="290" y="150">iFC → SMSC</text>
+<text x="554" y="101">ims-smsc</text><text x="554" y="126">SIP :5060</text><text x="554" y="149">REGISTER :7090</text>
+<text x="818" y="101">Recipient UE</text><text x="818" y="126">SMS-DELIVER</text><text x="818" y="149">via CSCFs</text>
+<text x="744" y="204">RP-ACK</text><text x="292" y="237">MongoDB netlabs_messaging</text><text x="292" y="261">queued → sending → sent → delivered (after RP-ACK)</text>
+<text x="20" y="332">Cell broadcast: one public warning, no per-subscriber IMS registration or SMS queue</text>
+<text x="37" y="403">Ops 10.10.0.245</text><text x="37" y="430">/api/pws/$SITE</text><text x="37" y="458">exercise ID 4381</text>
+<text x="299" y="402">Site PWS agent</text><text x="299" y="429">HTTP fetch / 60 s</text><text x="299" y="458">atomic local file</text>
+<text x="552" y="403">gNB MAC watcher</text><text x="552" y="430">poll / 5 s</text><text x="552" y="458">SIB1 + SIB8 SI</text>
+<text x="819" y="402">Camped UE</text><text x="819" y="430">decode / policy</text><text x="819" y="458">display if enabled</text>
+<text x="25" y="517" fill="#006b5e">SIB8 patch updates scheduling; it does not add a core CBC or warning-paging implementation.</text><text x="25" y="548">The gNB can use rfsim, shield-box radio, or authorised OTA; warning encoding is the same.</text><text x="25" y="579">A failed Ops fetch keeps the last local file. Verify withdrawal at the file, gNB and receiver.</text><text x="25" y="610">SMS job “done” means fan-out queued. SIB8 “on” means encoded/scheduled. Neither proves display.</text>
+</g></svg>

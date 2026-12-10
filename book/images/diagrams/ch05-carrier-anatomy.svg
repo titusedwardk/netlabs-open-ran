@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 575" role="img" aria-labelledby="title desc">
+<title id="title">Anatomy of the moved 10 MHz n1 carrier</title><desc id="desc">Frequency extents of nominal channel, 52 common resource blocks, SSB, 48-RB CORESET zero and the translated historical 16-RB SIB1 allocation. Different rows do not mean simultaneous symbols.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#172b4d"/></marker></defs>
+<rect width="1000" height="575" fill="white"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d">
+<text x="35" y="30">n1: 15 kHz SCS; 52 × 12 × 15 kHz = 9.36 MHz grid inside a nominal 10 MHz channel</text>
+<path d="M90 110H940" stroke="#172b4d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M90 96V138M910 96V138" stroke="#172b4d"/>
+<text x="35" y="72">2159.85 MHz</text><text x="403" y="72">2164.85 MHz: centre / SS_REF</text><text x="800" y="72">2169.85 MHz</text>
+<path d="M116 95V450M500 95V450M884 95V450" stroke="#172b4d" stroke-dasharray="5 5"/>
+<rect x="90" y="138" width="820" height="40" fill="#e4edf5" stroke="#172b4d"/><text x="335" y="164">Nominal channel (10 MHz)</text>
+<rect x="116" y="210" width="768" height="40" fill="#d9eee8" stroke="#172b4d"/>
+<path d="M353 210V250M648 210V250" stroke="#172b4d"/><text x="130" y="235">CRB 0–15</text><text x="395" y="235">CRB 16–35</text><text x="692" y="235">CRB 36–51</text>
+<rect x="353" y="280" width="295" height="40" fill="#e4edf5" stroke="#172b4d"/><text x="370" y="306">SSB: 20 RB = 3.6 MHz</text><text x="355" y="345">2163.05–2166.65 MHz; k_SSB = 0</text>
+<rect x="116" y="370" width="709" height="35" fill="#d9eee8" stroke="#172b4d"/><text x="260" y="394">CORESET#0: CRB 0–47; index 7; one symbol</text>
+<rect x="116" y="425" width="237" height="35" fill="#e4b6b1" stroke="#172b4d"/><text x="375" y="450">SIB1 example: CRB 0–15; actual allocation comes from DCI</text>
+<path d="M116 490H353" stroke="#172b4d" marker-end="url(#arrow)"/><text x="130" y="515">offsetToPointA = 16 × 180 kHz</text>
+<text x="35" y="548">Point A = 2160.17 MHz (432034). Grid ends at 2169.53 MHz. UL grid = DL − 190 MHz.</text>
+<text x="35" y="570">Rows show frequency coordinates. SIB1 uses PDSCH; CORESET#0 carries its scheduling PDCCH.</text>
+</g></svg>

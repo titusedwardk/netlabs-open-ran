@@ -1,0 +1,11 @@
+# /etc/wireguard/wg0.conf on the core's public node (as-built: control-plane). chmod 600.
+# Keys: wg genkey | tee private.key | wg pubkey > public.key   (use sudo tee, not a shell redirect)
+[Interface]
+Address    = ${WG_SERVER_IP}/24
+ListenPort = ${WG_PORT}
+PrivateKey = <CHANGE_ME_WG_PRIVATE_KEY>
+
+[Peer]
+# RAN host
+PublicKey = <CHANGE_ME_PEER_WG_PUBLIC_KEY>
+AllowedIPs = ${WG_CLIENT_IP}/32

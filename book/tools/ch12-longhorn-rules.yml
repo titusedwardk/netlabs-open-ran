@@ -1,0 +1,54 @@
+groups:
+- name: netlabs-longhorn
+  rules:
+  - alert: LonghornVolumeDegraded
+    expr: max by (volume, pvc, pvc_namespace) (longhorn_volume_robustness{job="longhorn"}) == 2
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: 'Longhorn volume {{ $labels.volume }} is running on fewer replicas than configured'
+  - alert: LonghornVolumeFaulted
+    expr: max by (volume, pvc, pvc_namespace) (longhorn_volume_robustness{job="longhorn"}) == 3
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: 'Longhorn volume {{ $labels.volume }} is faulted'
+  - alert: LonghornScrapeUnavailable
+    expr: |
+      (count(up{job="longhorn"} == 0) > 0)
+      or absent(up{job="longhorn"})
+      or (
+        (count(up{job="longhorn"}) or vector(0))
+        < max(kube_daemonset_status_desired_number_scheduled{namespace="longhorn-system",daemonset="longhorn-manager"})
+      )
+    for: 2m
+    labels:
+      severity: warning
+      job: longhorn
+    annotations:
+      summary: 'Longhorn metrics are missing or a manager scrape is down'
+- name: netlabs-registration-probe
+  rules:
+  - alert: RegistrationProbeScrapeUnavailable
+    expr: |
+      (max(up{job="registration-probe"}) == 0 or absent(up{job="registration-probe"}))
+      unless on() (max(kube_deployment_spec_replicas{namespace="monitoring",deployment="netlabs5g-registration-probe"}) == 0)
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: 'Fresh registration probe metrics are unavailable'
+  - alert: FreshRegistrationFailing
+    expr: |
+      (
+        time() - (max(max_over_time(netlabs5g_probe_last_success_timestamp_seconds{job="registration-probe"}[35m])) or vector(0)) >= 2100
+        and on() max(up{job="registration-probe"} offset 35m)
+      )
+      unless on() (max(kube_deployment_spec_replicas{namespace="monitoring",deployment="netlabs5g-registration-probe"}) == 0)
+    labels:
+      severity: warning
+    annotations:
+      summary: 'No recent successful fresh registration and traffic probe'
+      stage: '{{ with query `(netlabs5g_probe_registration_success{job="registration-probe",stage!="waiting"} == 0) and on(job,instance) (up{job="registration-probe"} == 1)` }}{{ . | first | label "stage" }}{{ else }}no_recent_result{{ end }}'

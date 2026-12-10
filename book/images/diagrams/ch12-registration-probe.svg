@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 462" role="img" aria-labelledby="title desc">
+  <title id="title">Fresh-registration probe, from N2 setup to subscriber traffic and alerting</title>
+  <desc id="desc">One Kubernetes pod runs a short-lived UERANSIM UE and gNB. The gNB signals to the AMF and tunnels UE ping traffic via UPF to a target beyond N6. A separate container serves the result to Prometheus between runs.</desc>
+  <defs>
+    <marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1d5171"/>
+    </marker>
+    <style>
+      text { fill:#202b34; font:15px sans-serif }
+      .head { font-weight:bold }
+      .box { fill:#f2f7fa; stroke:#1d5171; stroke-width:1.5 }
+      .pod { fill:white; stroke:#1d5171; stroke-width:1.5; stroke-dasharray:6 4 }
+      .arrow { fill:none; stroke:#1d5171; stroke-width:1.6; marker-end:url(#end) }
+      .both { marker-start:url(#end) }
+      .control { stroke-dasharray:4 3 }
+    </style>
+  </defs>
+  <rect width="1000" height="462" fill="white"/>
+  <rect class="pod" x="25" y="17" width="456" height="276" rx="8"/>
+  <text class="head" x="42" y="41">Kubernetes probe pod · one short run per slot</text>
+
+  <rect class="box" x="42" y="66" width="137" height="68" rx="5"/>
+  <text class="head" x="110" y="93" text-anchor="middle">One test UE</text>
+  <text x="110" y="115" text-anchor="middle">uesimtun0</text>
+
+  <rect class="box" x="317" y="66" width="147" height="68" rx="5"/>
+  <text class="head" x="390" y="93" text-anchor="middle">UERANSIM gNB</text>
+  <text x="390" y="115" text-anchor="middle">N2/N3 on pod IP</text>
+  <path class="arrow both" d="M 179 100 H 317"/>
+  <text x="248" y="87" text-anchor="middle">Local link</text>
+  <text x="248" y="122" text-anchor="middle">127.0.0.1</text>
+
+  <rect class="box" x="641" y="32" width="150" height="65" rx="5"/>
+  <text class="head" x="716" y="57" text-anchor="middle">Open5GS AMF</text>
+  <text x="716" y="80" text-anchor="middle">10.10.0.241</text>
+  <path class="arrow both control" d="M 464 82 H 532 V 64 H 641"/>
+  <text x="521" y="52">N2 · SCTP 38412</text>
+
+  <rect class="box" x="641" y="155" width="150" height="76" rx="5"/>
+  <text class="head" x="716" y="183" text-anchor="middle">Open5GS UPF</text>
+  <text x="716" y="207" text-anchor="middle">GTP-U endpoint</text>
+  <path class="arrow both" d="M 464 118 H 519 V 193 H 641"/>
+  <text x="540" y="168">N3 · UDP</text>
+  <text x="564" y="187">2152</text>
+
+  <rect class="box" x="856" y="155" width="120" height="76" rx="5"/>
+  <text class="head" x="916" y="183" text-anchor="middle">Lab gateway</text>
+  <text x="916" y="207" text-anchor="middle">10.10.0.1</text>
+  <path class="arrow both" d="M 791 193 H 856"/>
+  <text x="823" y="181" text-anchor="middle">N6</text>
+
+  <rect class="box" x="272" y="210" width="192" height="62" rx="5"/>
+  <text class="head" x="368" y="235" text-anchor="middle">Metrics container</text>
+  <text x="368" y="257" text-anchor="middle">HTTP :9588/metrics</text>
+  <path class="arrow" d="M 235 137 V 241 H 272"/>
+  <text x="133" y="172" text-anchor="middle">After cleanup</text>
+  <text x="133" y="193" text-anchor="middle">write the result</text>
+  <text x="133" y="217" text-anchor="middle">to shared emptyDir</text>
+
+  <rect class="box" x="271" y="334" width="188" height="60" rx="5"/>
+  <text class="head" x="365" y="359" text-anchor="middle">Prometheus evaluator</text>
+  <text x="365" y="380" text-anchor="middle">FreshRegistrationFailing</text>
+  <path class="arrow" d="M 368 334 V 272"/>
+  <text x="383" y="315">Pull last result</text>
+
+  <rect class="box" x="553" y="334" width="125" height="60" rx="5"/>
+  <text class="head" x="615" y="359" text-anchor="middle">Alertmanager</text>
+  <text x="615" y="380" text-anchor="middle">:9093</text>
+  <path class="arrow" d="M 459 367 H 553"/>
+  <text x="505" y="355" text-anchor="middle">Alert</text>
+
+  <rect class="box" x="788" y="334" width="188" height="60" rx="5"/>
+  <text class="head" x="882" y="359" text-anchor="middle">Ops :8080</text>
+  <text x="882" y="380" text-anchor="middle">Queues SMSC job</text>
+  <path class="arrow" d="M 678 367 H 788"/>
+  <text x="731" y="355" text-anchor="middle">Webhook</text>
+
+  <text x="26" y="434">N2: NG Setup, registration, PDU session and de-registration. N3 + N6: three bound echo requests and replies.</text>
+</svg>

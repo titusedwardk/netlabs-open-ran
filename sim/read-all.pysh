@@ -1,0 +1,24 @@
+select MF/EF.ICCID
+read_binary_decoded
+select MF/ADF.USIM/EF.IMSI
+read_binary_decoded
+select MF/ADF.USIM/EF.AD
+read_binary_decoded
+select MF/ADF.USIM/EF.SPN
+read_binary_decoded
+select MF/ADF.USIM/EF.HPLMNwAcT
+read_binary
+select MF/ADF.USIM/EF.OPLMNwAcT
+read_binary
+select MF/ADF.USIM/EF.PLMNwAcT
+read_binary
+select MF/ADF.USIM/EF.FPLMN
+read_binary
+select MF/ADF.USIM/EF.LOCI
+read_binary
+select MF/ADF.USIM/EF.PSLOCI
+read_binary
+select MF/ADF.USIM/EF.EPSLOCI
+read_binary
+select MF/ADF.USIM/EF.UST
+read_binary

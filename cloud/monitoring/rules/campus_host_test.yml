@@ -1,0 +1,54 @@
+# promtool test rules campus_host_test.yml
+rule_files: [campus_host.yml]
+evaluation_interval: 15s
+tests:
+- interval: 15s
+  input_series:
+  - {series: 'netlabs5g_ip_conflict{instance="campus:9100",interface="eno1",ip="10.10.0.11",mac="aa:bb:cc:dd:ee:ff"}', values: '0 1 1 0'}
+  alert_rule_test:
+  - {eval_time: 0s, alertname: CampusIpConflict, exp_alerts: []}
+  - eval_time: 15s
+    alertname: CampusIpConflict
+    exp_alerts:
+    - exp_labels: {severity: critical, instance: 'campus:9100', interface: eno1, ip: '10.10.0.11', mac: 'aa:bb:cc:dd:ee:ff'}
+      exp_annotations: {summary: 'campus IP 10.10.0.11 on eno1 conflicts with MAC aa:bb:cc:dd:ee:ff'}
+  - {eval_time: 45s, alertname: CampusIpConflict, exp_alerts: []}
+- interval: 15s
+  input_series:
+  - {series: 'netlabs5g_udp_egress_cloud{instance="campus:9100",interface="wg0"}', values: '1 0x4 1x4'}
+  alert_rule_test:
+  - {eval_time: 1m, alertname: CampusUdpEgressDegraded, exp_alerts: []}
+  - eval_time: 75s
+    alertname: CampusUdpEgressDegraded
+    exp_alerts:
+    - exp_labels: {severity: warning, instance: 'campus:9100', interface: wg0}
+      exp_annotations: {summary: 'campus UDP cloud path unavailable or guard failing; Internet UDP may be blocked by campus'}
+  - {eval_time: 90s, alertname: CampusUdpEgressDegraded, exp_alerts: []}
+- interval: 15s
+  input_series:
+  - {series: 'netlabs5g_udp_egress_cloud{instance="campus:9100",interface="wg0"}', values: '1x20'}
+  - {series: 'netlabs5g_udp_egress_check_success{instance="campus:9100",interface="wg0"}', values: '1x20'}
+  - {series: 'netlabs5g_udp_egress_last_run_timestamp_seconds{instance="campus:9100",interface="wg0"}', values: '0+15x20'}
+  alert_rule_test:
+  - {eval_time: 5m, alertname: CampusUdpEgressDegraded, exp_alerts: []}
+- interval: 15s
+  input_series:
+  - {series: 'netlabs5g_udp_egress_last_run_timestamp_seconds{instance="campus:9100",interface="wg0"}', values: '0x20'}
+  alert_rule_test:
+  - {eval_time: 150s, alertname: CampusUdpEgressDegraded, exp_alerts: []}
+  - eval_time: 165s
+    alertname: CampusUdpEgressDegraded
+    exp_alerts:
+    - exp_labels: {severity: warning, instance: 'campus:9100', interface: wg0}
+      exp_annotations: {summary: 'campus UDP cloud path unavailable or guard failing; Internet UDP may be blocked by campus'}
+- interval: 15s
+  input_series:
+  - {series: 'netlabs5g_udp_egress_cloud{instance="campus:9100",interface="wg0"}', values: '1x10'}
+  - {series: 'netlabs5g_udp_egress_check_success{instance="campus:9100",interface="wg0"}', values: '0x10'}
+  alert_rule_test:
+  - {eval_time: 45s, alertname: CampusUdpEgressDegraded, exp_alerts: []}
+  - eval_time: 1m
+    alertname: CampusUdpEgressDegraded
+    exp_alerts:
+    - exp_labels: {severity: warning, instance: 'campus:9100', interface: wg0}
+      exp_annotations: {summary: 'campus UDP cloud path unavailable or guard failing; Internet UDP may be blocked by campus'}

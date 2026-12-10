@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+<title id="title">Calculate both conducted paths independently</title>
+<desc id="desc">Each direction has 60 dB fixed attenuation and assumed 1 dB cable loss. Provisional plus 8 dBm output gives minus 53 dBm input. Vendor limits and actual loss must be confirmed before connection.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#263238"/></marker></defs>
+<rect width="1000" height="560" fill="white"/>
+<g font-family="sans-serif" font-size="16" fill="#263238" stroke="#263238" stroke-width="1.5">
+<text x="30" y="35" font-size="16" stroke="none">Conducted example — provisional, not a recorded lab run</text>
+<text x="30" y="69" stroke="none">P_RX = P_TX − fixed attenuation − cable loss − other insertion loss</text>
+<text x="30" y="108" stroke="none">FDD downlink: gNB TX at 2164.85 MHz → UE RX</text>
+<rect x="30" y="128" width="143" height="65" rx="4" fill="#edf4fa"/><text x="45" y="155" stroke="none">gNB TX</text><text x="45" y="181" stroke="none">+8 dBm*</text>
+<path d="M176 161H228" marker-end="url(#arrow)"/>
+<rect x="235" y="128" width="130" height="65" rx="4" fill="white"/><text x="267" y="168" stroke="none">30 dB</text>
+<path d="M369 161H415" marker-end="url(#arrow)"/>
+<rect x="422" y="128" width="130" height="65" rx="4" fill="white"/><text x="455" y="168" stroke="none">20 dB</text>
+<path d="M556 161H602" marker-end="url(#arrow)"/>
+<rect x="609" y="128" width="130" height="65" rx="4" fill="white"/><text x="642" y="168" stroke="none">10 dB</text>
+<path d="M743 161H817" marker-end="url(#arrow)"/><text x="746" y="146" font-size="14" stroke="none">1 dB cable*</text>
+<rect x="824" y="128" width="146" height="65" rx="4" fill="#edf4fa"/><text x="838" y="155" stroke="none">UE RX</text><text x="838" y="181" stroke="none">−53 dBm*</text>
+<text x="30" y="228" stroke="none">FDD uplink: UE TX at 1974.85 MHz → gNB RX (a second set of pads and cables)</text>
+<rect x="30" y="248" width="143" height="65" rx="4" fill="#edf4fa"/><text x="45" y="276" stroke="none">UE TX</text><text x="45" y="302" stroke="none">+8 dBm*</text>
+<path d="M176 281H228" marker-end="url(#arrow)"/>
+<rect x="235" y="248" width="504" height="65" rx="4" fill="white"/><text x="270" y="276" stroke="none">Independent 30 + 20 + 10 = 60 dB fixed loss</text><text x="270" y="302" stroke="none">Do not reuse the other direction's measured output</text>
+<path d="M743 281H817" marker-end="url(#arrow)"/><text x="746" y="266" font-size="14" stroke="none">1 dB cable*</text>
+<rect x="824" y="248" width="146" height="65" rx="4" fill="#edf4fa"/><text x="838" y="276" stroke="none">gNB RX</text><text x="838" y="302" stroke="none">−53 dBm*</text>
+<rect x="30" y="344" width="940" height="185" rx="5" fill="white"/>
+<text x="47" y="374" stroke="none">* Illustrative arithmetic: +8 − (30 + 20 + 10) − 1 = −53 dBm.</text>
+<text x="47" y="406" stroke="none">Chapter 6 bench: confirm output/input limits, actual connector power, loss and component ratings.</text>
+<text x="47" y="438" stroke="none">Worst-case example: +20 − 60 − 1 = −41 dBm. Include tolerances and any converter gain.</text>
+<text x="47" y="470" stroke="none">TDD: common frequency + time switching; budget every route through a shared-port network.</text>
+<text x="47" y="502" stroke="none">Never connect TX directly to RX. Stop transmitters before wiring or changing attenuation.</text>
+</g></svg>

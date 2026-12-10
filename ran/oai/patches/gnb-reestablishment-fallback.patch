@@ -1,0 +1,18 @@
+diff --git a/openair2/RRC/NR/rrc_gNB.c b/openair2/RRC/NR/rrc_gNB.c
+index 7fea00e..f5875b9 100644
+--- a/openair2/RRC/NR/rrc_gNB.c
++++ b/openair2/RRC/NR/rrc_gNB.c
+@@ -1567,6 +1567,13 @@ static void rrc_handle_RRCReestablishmentRequest(gNB_RRC_INST *rrc,
+   }
+   gNB_RRC_UE_t *UE = &ue_context_p->ue_context;
+ 
++  /* Local change: always fall back to RRC setup. Re-establishing DRBs after the UE
++   * released one PDU session (e.g. its IMS session) asserts in encode_cellgroup_config()
++   * ("Could not encode CellGroup") and takes the whole gNB down. */
++  LOG_W(NR_RRC, "UE %d: re-establishment disabled, falling back to RRC setup\n", UE->rrc_ue_id);
++  ngap_cause = NGAP_CAUSE_RADIO_NETWORK_RELEASE_DUE_TO_NGRAN_GENERATED_REASON;
++  goto fallback_rrc_setup;
++
+   if (!UE->as_security_active) {
+     /* no active security context, need to restart entire connection */
+     LOG_E(NR_RRC, "UE requested Reestablishment without activated AS security\n");

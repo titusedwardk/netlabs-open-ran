@@ -1,0 +1,167 @@
+diff --git a/src/agent/endpoint_agent.c b/src/agent/endpoint_agent.c
+--- a/src/agent/endpoint_agent.c
++++ b/src/agent/endpoint_agent.c
+@@ -33,7 +33,7 @@
+ static
+ void init_sctp_conn_client(e2ap_ep_ag_t* ep, const char* addr, int port)
+ {
+-  int sock_fd = socket(AF_INET, SOCK_SEQPACKET, IPPROTO_SCTP);
++  int sock_fd = socket(AF_INET, SOCK_SEQPACKET | SOCK_NONBLOCK, IPPROTO_SCTP);
+   assert(sock_fd != -1);
+ 
+   struct sockaddr_in servaddr = { .sin_family = AF_INET,
+@@ -44,6 +44,7 @@
+   assert(rc == 1);
+ 
+   struct sctp_event_subscribe evnts = { .sctp_data_io_event = 1,
++                                        .sctp_association_event = 1,
+                                         .sctp_shutdown_event = 1}; 
+ 
+   rc = setsockopt(sock_fd, IPPROTO_SCTP, SCTP_EVENTS, &evnts, sizeof (evnts));
+@@ -97,8 +98,37 @@
+ {
+   assert(ep != NULL);
+ 
+-  sctp_msg_t rcv = e2ap_recv_sctp_msg(&ep->base);// , &ba);
+-  return rcv;
++  sctp_msg_t msg = {.type = SCTP_MSG_NONE};
++  uint8_t buf[65536];
++  socklen_t len = sizeof(msg.info.addr);
++  int flags = 0;
++  int rc = sctp_recvmsg(ep->base.fd, buf, sizeof(buf),
++                        (struct sockaddr*)&msg.info.addr, &len, &msg.info.sri, &flags);
++  if(rc <= 0){
++    if(rc == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR))
++      msg.type = SCTP_MSG_ERROR;
++    return msg;
++  }
++  if(flags & MSG_NOTIFICATION){
++    union sctp_notification const* n = (union sctp_notification const*)buf;
++    if((size_t)rc < sizeof(n->sn_header)) return msg;
++    bool lost = n->sn_header.sn_type == SCTP_SHUTDOWN_EVENT;
++    if(n->sn_header.sn_type == SCTP_ASSOC_CHANGE && (size_t)rc >= sizeof(n->sn_assoc_change)){
++      int state = n->sn_assoc_change.sac_state;
++      lost = state == SCTP_COMM_LOST || state == SCTP_SHUTDOWN_COMP ||
++             state == SCTP_CANT_STR_ASSOC || state == SCTP_RESTART;
++    }
++    if(lost) msg.type = SCTP_MSG_ERROR;
++    return msg;
++  }
++  // E2 messages fit in this buffer; never decode a truncated SCTP record.
++  if(!(flags & MSG_EOR)) return msg;
++  msg.type = SCTP_MSG_PAYLOAD;
++  msg.ba.len = rc;
++  msg.ba.buf = malloc(rc);
++  assert(msg.ba.buf != NULL && "Memory exhausted");
++  memcpy(msg.ba.buf, buf, rc);
++  return msg;
+ }
+ 
+ void e2ap_send_bytes_agent(e2ap_ep_ag_t* ep, byte_array_t ba)
+@@ -106,11 +136,19 @@
+   assert(ep != NULL);
+   assert(ba.buf && ba.len > 0);
+ 
+-  sctp_msg_t msg = { .info.addr = ep->to,
+-                     .info.sri = ep->sri,
+-                     .ba = ba};
+-
+-  e2ap_send_sctp_msg(&ep->base, &msg);
++  struct iovec iov = {.iov_base = ba.buf, .iov_len = ba.len};
++  union { struct cmsghdr align; char buf[CMSG_SPACE(sizeof(ep->sri))]; } control = {0};
++  struct msghdr msg = {.msg_name = &ep->to, .msg_namelen = sizeof(ep->to),
++                      .msg_iov = &iov, .msg_iovlen = 1,
++                      .msg_control = control.buf, .msg_controllen = sizeof(control.buf)};
++  struct cmsghdr* cmsg = CMSG_FIRSTHDR(&msg);
++  cmsg->cmsg_level = IPPROTO_SCTP;
++  cmsg->cmsg_type = SCTP_SNDRCV;
++  cmsg->cmsg_len = CMSG_LEN(sizeof(ep->sri));
++  memcpy(CMSG_DATA(cmsg), &ep->sri, sizeof(ep->sri));
++  // A missing RIC must neither block the agent nor deliver SIGPIPE to the gNB.
++  if(sendmsg(ep->base.fd, &msg, MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
++    fprintf(stderr, "[E2 AGENT]: SCTP send unavailable: %s\n", strerror(errno));
+ }
+ 
+ void e2ap_free_ep_agent(e2ap_ep_ag_t* ep)
+diff --git a/src/agent/asio_agent.c b/src/agent/asio_agent.c
+--- a/src/agent/asio_agent.c
++++ b/src/agent/asio_agent.c
+@@ -146,6 +146,7 @@
+   const int timeout_ms = 1000;
+ 
+   const int events_ready = epoll_wait(io->efd, events, maxevents, timeout_ms);
++  if (events_ready < 0 && errno == EINTR) return -1;
+   if (events_ready < 0) {
+     fprintf(stderr, "epoll_wait() returned -1: errno %d, %s\n", errno, strerror(errno));
+     assert(0);
+@@ -155,7 +156,7 @@
+     return -1;
+ 
+   // Max. one event ready
+-  assert((events[0].events & EPOLLERR) == 0);
++  // Socket errors are consumed by the agent receive path, not fatal to the RAN.
+   return events[0].data.fd; 
+ }
+ 
+diff --git a/src/agent/e2_agent.c b/src/agent/e2_agent.c
+--- a/src/agent/e2_agent.c
++++ b/src/agent/e2_agent.c
+@@ -287,12 +287,14 @@
+ 
+   } else if (net_pkt(ag, fd) == true){
+     e.msg = e2ap_recv_msg_agent(&ag->ep);
+-    if(e.msg.type == SCTP_MSG_NOTIFICATION){
++    if(e.msg.type == SCTP_MSG_ERROR){
+       e.type = SCTP_CONNECTION_SHUTDOWN_EVENT;
+ 
+     } else if (e.msg.type == SCTP_MSG_PAYLOAD){
+        e.type = SCTP_MSG_ARRIVED_EVENT;
+ 
++    } else if(e.msg.type == SCTP_MSG_NONE){
++      e.type = CHECK_STOP_TOKEN_EVENT;
+     } else { 
+       assert(0!=0 && "Unknown type");
+     }
+diff --git a/src/agent/not_handler_agent.c b/src/agent/not_handler_agent.c
+--- a/src/agent/not_handler_agent.c
++++ b/src/agent/not_handler_agent.c
+@@ -9,7 +9,12 @@
+ void notification_handle_ag(e2_agent_t* ag, sctp_msg_t const* msg)
+ {
+   assert(ag != NULL);
+-  assert(msg != NULL && msg->type == SCTP_MSG_NOTIFICATION);
++  assert(msg != NULL && msg->type == SCTP_MSG_ERROR);
++
++  // One setup timer already runs while the RIC is unavailable. Repeated socket
++  // errors must not insert duplicate pending events (pend_event asserts size 1).
++  memset(&ag->ep.sri, 0, sizeof(ag->ep.sri));
++  if(bi_map_size(&ag->pending) != 0) return;
+ 
+   // A pending event is created along with a timer of 3000 ms,
+   // after which an event will be generated
+diff --git a/src/lib/ep/sctp_msg.h b/src/lib/ep/sctp_msg.h
+--- a/src/lib/ep/sctp_msg.h
++++ b/src/lib/ep/sctp_msg.h
+@@ -38,7 +38,9 @@
+ 
+ typedef enum {
+   SCTP_MSG_PAYLOAD,
+-  SCTP_MSG_NOTIFICATION
++  SCTP_MSG_NOTIFICATION,
++  SCTP_MSG_NONE,
++  SCTP_MSG_ERROR
+ } sctp_msg_type_t;
+ 
+ typedef struct{
+diff --git a/src/lib/ep/sctp_msg.c b/src/lib/ep/sctp_msg.c
+--- a/src/lib/ep/sctp_msg.c
++++ b/src/lib/ep/sctp_msg.c
+@@ -29,7 +29,7 @@
+   free_byte_array(rcv->ba);
+  else if(rcv->type == SCTP_MSG_NOTIFICATION)
+    free(rcv->notif);
+- else 
++ else if(rcv->type != SCTP_MSG_NONE && rcv->type != SCTP_MSG_ERROR)
+    assert(0!=0 && "Unknown type");
+ }
+ 

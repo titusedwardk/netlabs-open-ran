@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 640" role="img" aria-labelledby="title desc">
+  <title id="title">Profile, renderer and deployment are separate stages</title>
+  <desc id="desc">The book variable plan is translated into a trusted site profile. render.sh replaces generated output. Review and separate deployment gates precede any core or radio action.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+  <rect width="1000" height="640" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172b3a">
+    <text x="35" y="38" font-weight="bold">Configuration becomes reviewable files before it becomes a running network</text>
+    <rect x="35" y="80" width="260" height="145" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="55" y="110" font-weight="bold">~/lab.env</text>
+    <text x="55" y="141">CORE_NODE_IP=10.10.0.11</text>
+    <text x="55" y="168">RAN_HOST_IP=10.10.0.50</text>
+    <text x="55" y="195">SITE=mylab; MCC/MNC=001/01</text>
+    <path d="M295 152H365" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="303" y="135" font-size="14">map</text>
+    <rect x="365" y="80" width="270" height="145" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="385" y="110" font-weight="bold">site/mylab.env</text>
+    <text x="385" y="141">CP_NODE_IP=10.10.0.11</text>
+    <text x="385" y="168">worker role on the same server</text>
+    <text x="385" y="195">RAN_NG_IP=10.10.0.50</text>
+    <path d="M635 152H705" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="647" y="135" font-size="14">read</text>
+    <rect x="705" y="80" width="260" height="145" rx="6" fill="#ffffff" stroke="#0a709f" stroke-width="2"/>
+    <text x="725" y="110" font-weight="bold">scripts/render.sh</text>
+    <text x="725" y="141">sources trusted shell profile</text>
+    <text x="725" y="168">envsubst + file generation</text>
+    <text x="725" y="195">replaces prior site output</text>
+    <path d="M835 225V282H655" fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="730" y="267" font-size="14">write files only</text>
+    <rect x="35" y="270" width="620" height="175" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="55" y="302" font-weight="bold">rendered/mylab/ — generated, Git-ignored</text>
+    <text x="55" y="333">k8s-base/   open5gs/5gSA-values.yaml   ims/</text>
+    <text x="55" y="361">ran/gnb.conf   env.sh   optional wireguard/</text>
+    <text x="55" y="391">Radio fields still need Chapter 6's parameter checks.</text>
+    <text x="55" y="420">No service has started merely because these files exist.</text>
+    <path d="M655 365H705" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="662" y="345" font-size="14">review</text>
+    <rect x="705" y="300" width="260" height="145" rx="6" fill="#ffffff" stroke="#b9621e" stroke-width="2"/>
+    <text x="725" y="333" font-weight="bold">Human + Check gate</text>
+    <text x="725" y="365">diff, addresses, identities</text>
+    <text x="725" y="393">separate deployment authority</text>
+    <text x="725" y="421">separate RF authority</text>
+    <path d="M835 445V495" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="40" y="502" font-weight="bold">Only later chapters activate the endpoints:</text>
+    <text x="40" y="536">AMF N2: 10.10.0.241 — NGAP / SCTP 38412</text>
+    <text x="40" y="565">UPF N3: 10.10.0.242 — GTP-U / UDP 2152</text>
+    <text x="40" y="594">IMS N3: 10.10.0.243 — GTP-U / UDP 2152</text>
+    <rect x="705" y="495" width="260" height="100" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="725" y="527" font-weight="bold">Deploy to the selected host</text>
+    <text x="725" y="557">core1: 10.10.0.11</text>
+    <text x="725" y="581">Then test the actual service.</text>
+  </g>
+</svg>

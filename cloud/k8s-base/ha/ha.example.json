@@ -1,0 +1,11 @@
+{
+  "endpoint": "api.netlabs5g.internal:7443",
+  "haproxy_version": "REPLACE_WITH_EXACT_DISTRO_PACKAGE_VERSION",
+  "pod_cidr": "10.245.0.0/16",
+  "mesh_interface": "netlabs-mesh",
+  "members": [
+    {"name": "core1", "ip": "10.202.0.1", "lan_ip": "10.10.0.11", "role": "primary"},
+    {"name": "site-b", "ip": "10.202.0.2", "lan_ip": "10.10.0.12", "role": "gnb-node"},
+    {"name": "control-plane", "ip": "10.202.0.3", "lan_ip": "10.10.0.11", "role": "voter", "lb": false}
+  ]
+}

@@ -1,0 +1,19 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: netlabs-replicated
+  annotations:
+    storageclass.kubernetes.io/is-default-class: 'false'
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: '2'
+  staleReplicaTimeout: '2880'
+  fsType: ext4
+  dataLocality: disabled
+  replicaAutoBalance: disabled
+  # Longhorn tags, explicitly placed on Nodes/disks by manage.py, NOT Kubernetes selectors.
+  nodeSelector: netlabs5g-storage
+  diskSelector: netlabs5g-storage

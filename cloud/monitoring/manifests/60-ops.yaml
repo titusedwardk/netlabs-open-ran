@@ -1,0 +1,70 @@
+# netLabs!UG-5G Ops (subscriber management + network summary): http://10.10.0.245 (reachable through the tunnel).
+# Code: ConfigMap netlabs5g-ops-app (from ../ops/app.py). Login: Secret netlabs5g-ops-auth (created by deploy.sh).
+# pymongo is installed once into a persistent volume, so restarts do not need the Internet.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: netlabs5g-ops-deps, namespace: monitoring}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: netlabs5g-ops, namespace: monitoring, labels: {app: netlabs5g-ops}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: netlabs5g-ops}}
+  template:
+    metadata: {labels: {app: netlabs5g-ops}}
+    spec:
+      initContainers:
+      - name: deps
+        image: python:3.12-slim
+        command: [sh, -c, 'test -f /deps/.pymongo-4.10.1 && echo "deps cached" || (pip install --no-cache-dir --quiet --target /deps pymongo==4.10.1 && touch /deps/.pymongo-4.10.1)']
+        volumeMounts: [{name: deps, mountPath: /deps}]
+      containers:
+      - name: ops
+        image: python:3.12-slim
+        command: [python3, -u, /app/app.py]
+        env:
+        - {name: PYTHONPATH, value: /deps}
+        - {name: MONGO_URI, value: 'mongodb://open5gs-mongodb.open5gs.svc:27017/open5gs'}
+        - {name: PYHSS_URL, value: 'http://ims-pyhss.ims.svc:8080'}
+        - {name: GRAFANA_URL, value: 'http://10.10.0.244:3000'}
+        - {name: REGISTRY, value: /sites/registry.json}
+        - {name: PROMETHEUS_URL, value: 'http://prometheus.monitoring.svc:9090'}
+        - {name: ALERT_TOKEN, valueFrom: {secretKeyRef: {name: netlabs5g-alert-token, key: token}}}
+        - {name: OPS_USER, valueFrom: {secretKeyRef: {name: netlabs5g-ops-auth, key: user}}}
+        - {name: OPS_PASSWORD, valueFrom: {secretKeyRef: {name: netlabs5g-ops-auth, key: password}}}
+        ports: [{containerPort: 8080, name: http}]
+        readinessProbe: {httpGet: {path: /healthz, port: 8080}, initialDelaySeconds: 3}
+        resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+        securityContext: {runAsUser: 10001, runAsNonRoot: true, allowPrivilegeEscalation: false}
+        volumeMounts:
+        - {name: deps, mountPath: /deps}
+        - {name: app, mountPath: /app}
+        - {name: sites, mountPath: /sites}
+      volumes:
+      - {name: deps, persistentVolumeClaim: {claimName: netlabs5g-ops-deps}}
+      - {name: app, configMap: {name: netlabs5g-ops-app}}
+      - {name: sites, configMap: {name: netlabs5g-sites, optional: true}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: netlabs5g-ops, namespace: monitoring}
+spec:
+  selector: {app: netlabs5g-ops}
+  ports: [{name: metrics, port: 8080, targetPort: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: netlabs5g-ops-web
+  namespace: monitoring
+  annotations: {metallb.universe.tf/loadBalancerIPs: 10.10.0.245}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector: {app: netlabs5g-ops}
+  ports: [{name: http, port: 80, targetPort: 8080}]

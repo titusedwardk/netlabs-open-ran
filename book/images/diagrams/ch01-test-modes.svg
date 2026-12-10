@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-labelledby="title desc">
+<title id="title">Three test modes with the same core gates</title><desc id="desc">Simulation uses samples over TCP 4043 or UERANSIM without a physical layer. Conducted paths need attenuation in both directions. Air needs authorisation. All use N2 and N3 to the same core.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#17212b"/></marker></defs>
+<style>text{font:16px sans-serif;fill:#17212b}.small{font-size:14px}.line{stroke:#17212b;stroke-width:2;fill:none;marker-end:url(#arrow)}.box{stroke:#17212b;stroke-width:1.5}</style>
+<rect width="1000" height="650" fill="#fff"/>
+<text x="28" y="32">Change the UE–gNB path; keep registration → PDU session → interface-bound packets as gates</text>
+<rect class="box" x="25" y="55" width="650" height="145" rx="5" fill="#d7e9f4"/>
+<text x="42" y="80">1  Simulated: no RF hardware, no radiation</text>
+<text x="42" y="108">OAI UE</text><path class="line" d="M155 104H505"/><text x="202" y="99" class="small">I/Q samples · TCP 4043 · chanmod</text><text x="530" y="108">OAI gNB</text>
+<text x="42" y="143">UERANSIM UE</text><path class="line" d="M190 138H478"/><text x="215" y="131" class="small">UDP 4997 · no PHY</text><text x="495" y="143">simulated gNB</text>
+<text x="42" y="169" class="small">Proves core/software; OAI also runs waveform processing.</text>
+<text x="42" y="190" class="small">No real-time hardware deadline is tested.</text>
+<rect class="box" x="25" y="220" width="650" height="175" rx="5" fill="#d8eee0"/>
+<text x="42" y="246">2  Cabled / conducted: real PHY and SDR sample streams</text>
+<text x="42" y="281">gNB TX</text><path class="line" d="M127 276H508"/><text x="168" y="267" class="small">50 Ω coax + rated attenuation (DL)</text><text x="532" y="281">UE RX</text>
+<text x="42" y="315">gNB RX</text><path class="line" d="M508 310H127"/><text x="168" y="303" class="small">50 Ω coax + rated attenuation (UL)</text><text x="532" y="315">UE TX</text>
+<text x="42" y="348" class="small">Phone: antennas inside a closed shield box replace the UE ports.</text>
+<text x="42" y="375" class="small">Budget every RX input. Check leakage. No conducted run is recorded.</text>
+<rect class="box" x="25" y="415" width="650" height="125" rx="5" fill="#fbe4bd"/>
+<text x="42" y="441">3  Over the air: authorised spectrum after the Chapter 5 survey</text>
+<text x="42" y="479">gNB antenna</text><path class="line" d="M195 474H493"/><text x="249" y="466" class="small">propagation + interference</text><text x="518" y="479">UE antenna</text>
+<text x="42" y="517" class="small">Adds coverage and device checks; RF rates must be measured.</text>
+<rect class="box" x="740" y="150" width="235" height="300" rx="5" fill="#fff"/>
+<text x="760" y="181">Core server 10.10.0.11</text>
+<text x="760" y="222">AMF N2</text><text x="760" y="247">10.10.0.241</text><text x="760" y="272" class="small">NGAP / SCTP 38412</text>
+<text x="760" y="320">UPF N3</text><text x="760" y="345">10.10.0.242</text><text x="760" y="370" class="small">GTP-U / UDP 2152</text>
+<path class="line" d="M675 128H710V211H739"/><path class="line" d="M675 305H739"/><path class="line" d="M675 477H710V405H739"/>
+<text x="690" y="111" class="small">N2/N3</text><text x="690" y="292" class="small">N2/N3</text><text x="690" y="501" class="small">N2/N3</text>
+<text x="28" y="581">FDD n1: separate frequency paths, simultaneous TX/RX. TDD n78: one band, scheduled direction changes.</text>
+<text x="28" y="610">Simulation removes radiation; joining the live AMF still requires a quiet window and unique test identities.</text>
+</svg>

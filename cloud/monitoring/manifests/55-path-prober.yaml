@@ -1,0 +1,66 @@
+# UPF path prober (../path-prober/path_prober.py + ran/site/netprobe.py, ConfigMap netlabs5g-path-prober): round trips
+# measured from inside the UPFs' network namespaces (phones, sites over the user plane, internet/N6). Scheduled next to
+# the UPF (pod affinity); hostPID to find the open5gs-upfd processes, privileged to setns() into their network namespace.
+# Read-only towards the core: nothing in the UPF changes and the UPF is never restarted. UE_PROBES=0 stops phone probes.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: netlabs5g-path-prober, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: netlabs5g-path-prober, namespace: open5gs}
+rules:
+- {apiGroups: [""], resources: [pods], verbs: [get, list]}
+- {apiGroups: [""], resources: [pods/log], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: netlabs5g-path-prober, namespace: open5gs}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: netlabs5g-path-prober}
+subjects: [{kind: ServiceAccount, name: netlabs5g-path-prober, namespace: monitoring}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: netlabs5g-path-prober, namespace: monitoring, labels: {app: netlabs5g-path-prober}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: netlabs5g-path-prober}}
+  template:
+    metadata: {labels: {app: netlabs5g-path-prober}}
+    spec:
+      serviceAccountName: netlabs5g-path-prober
+      hostPID: true
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector: {matchLabels: {app.kubernetes.io/name: upf}}
+            namespaces: [open5gs]
+            topologyKey: kubernetes.io/hostname
+      tolerations: [{operator: Exists}]
+      containers:
+      - name: prober
+        image: python:3.12-slim
+        command: [python3, -u, /app/path_prober.py]
+        env:
+        - {name: PORT, value: "9587"}
+        - {name: REGISTRY, value: /sites/registry.json}
+        - {name: UE_PROBES, value: "1"}
+        - {name: UE_INTERVAL, value: "300"}
+        securityContext: {privileged: true}
+        ports: [{containerPort: 9587, name: metrics}]
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 128Mi}}
+        volumeMounts:
+        - {name: app, mountPath: /app}
+        - {name: sites, mountPath: /sites}
+      volumes:
+      - {name: app, configMap: {name: netlabs5g-path-prober}}
+      - {name: sites, configMap: {name: netlabs5g-sites, optional: true}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: netlabs5g-path-prober, namespace: monitoring}
+spec:
+  clusterIP: None
+  selector: {app: netlabs5g-path-prober}
+  ports: [{name: metrics, port: 9587, targetPort: 9587}]

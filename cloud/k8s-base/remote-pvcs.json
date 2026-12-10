@@ -1,0 +1,9 @@
+{
+  "grafana": {"namespace": "monitoring", "claims": ["grafana-data"]},
+  "loki": {"namespace": "monitoring", "claims": ["loki-data"]},
+  "netlabs-ai": {"namespace": "ims", "claims": ["netlabs-ai-models"]},
+  "netlabs-ai-cp": {"namespace": "ims", "claims": ["netlabs-ai-cp-models"]},
+  "netlabs-agent": {"namespace": "ims", "claims": ["netlabs-kb", "netlabs-agent-deps"]},
+  "netlabs-search": {"namespace": "ims", "claims": []},
+  "alloy": {"namespace": "monitoring", "claims": []}
+}

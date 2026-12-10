@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 660" role="img" aria-labelledby="title desc">
+<title id="title">Option A WireGuard, N2, N3 and return routing</title>
+<desc id="desc">Remote RAN wg0 10.200.0.2 sends encrypted UDP to core endpoint port 51820. Hub wg0 10.200.0.1 forwards to AMF N2 and UPF N3 services. Optional worker returns 10.200.0.0/24 through core1 10.10.0.11. MTU is 1420 for WireGuard and 1340 for UE packets.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#235f75"/></marker></defs>
+<style>text{font:16px sans-serif;fill:#172c38}.s{font-size:14px}.h{font-weight:bold}.b{fill:#edf4f6;stroke:#235f75;stroke-width:2}.p{fill:none;stroke:#235f75;stroke-width:2;marker-end:url(#a)}.both{marker-start:url(#a)}</style>
+<rect width="1000" height="660" fill="white"/>
+<text x="25" y="32" class="h">Option A: inner N2 / N3 packets inside encrypted WireGuard UDP</text>
+<rect x="25" y="75" width="280" height="195" rx="5" class="b"/>
+<text x="43" y="105" class="h">Remote RAN host</text><text x="43" y="137">wg0: 10.200.0.2/24</text><text x="43" y="168">N2 → 10.10.0.241:38412</text><text x="43" y="199">N3 → .242 / .243:2152</text><text x="43" y="238" class="s">Own Internet LAN must not</text><text x="43" y="258" class="s">overlap core networks</text>
+<rect x="660" y="75" width="315" height="195" rx="5" class="b"/>
+<text x="678" y="105" class="h">core1 · tunnel hub</text><text x="678" y="137">wg0: 10.200.0.1/24</text><text x="678" y="168">LAN: 10.10.0.11</text><text x="678" y="199">ip_forward=1 · rp_filter=2</text><text x="678" y="238" class="s">Private keys remain on endpoints</text>
+<path d="M305 160H660" class="p both"/><text x="340" y="115">Internet / NAT · outer UDP</text><text x="342" y="140" class="s">to CP_PUBLIC_IP : WG_PORT (51820)</text><text x="342" y="194" class="s">RAN initiates · keepalive 25 s</text><text x="342" y="219" class="s">Current handshake + both counters</text>
+<path d="M817 270V340" class="p both"/><text x="440" y="307" class="s">Inner SCTP / GTP-U forwarded on core LAN</text>
+<rect x="435" y="340" width="540" height="145" rx="5" class="b"/>
+<text x="453" y="370" class="h">Core service path · optional core2 10.10.0.12</text><text x="453" y="400">AMF N2: SCTP 38412 · UPF N3: UDP 2152</text><text x="453" y="429">N4 SMF ↔ UPF: PFCP UDP 8805 on pod path</text><text x="453" y="459" class="s">Return route: 10.200.0.0/24 via 10.10.0.11</text>
+<rect x="25" y="340" width="365" height="145" rx="5" class="b"/>
+<text x="43" y="370" class="h">Client AllowedIPs accepts inner sources</text><text x="43" y="400">Tunnel: 10.200.0.0/24</text><text x="43" y="429">Core LAN: 10.10.0.0/24</text><text x="43" y="459">Pods: 10.244.0.0/16</text>
+<rect x="25" y="525" width="950" height="100" rx="5" fill="white" stroke="#235f75"/>
+<text x="43" y="555">Packet budget: WireGuard MTU 1420 → inner N3 IP / UDP / GTP-U → UE MTU 1340</text>
+<text x="43" y="585" class="s">MetalLB can still use L2 on the core underlay. Routed mode requires separate explicit routes.</text><text x="43" y="610" class="s">Tunnel readiness now · AMF association and large UE payloads tested in later chapters</text>
+</svg>

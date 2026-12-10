@@ -1,0 +1,25 @@
+# Open5GS UPF dedicated to DNN ims (VoNR stage 1, 2026-09-28).
+# Shares its pod network namespace with the P-CSCF and RTPEngine, which listen on 10.46.0.1 (ogstun2).
+logger:
+  level: info
+global:
+  max:
+    ue: 1024
+upf:
+  metrics:
+    server:
+    - dev: eth0
+      port: 9090
+  pfcp:
+    server:
+      - dev: eth0
+        advertise: ims-upf-pfcp.ims.svc.cluster.local
+  gtpu:
+    server:
+      - dev: eth0
+        advertise: 10.10.0.243  # MetalLB N3 IP (Service ims-upf-gtpu), reachable from the gNB over wg0
+  session:
+    - subnet: 10.46.0.0/16
+      gateway: 10.46.0.1
+      dnn: ims
+      dev: ogstun2

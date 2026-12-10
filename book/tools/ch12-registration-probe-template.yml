@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netlabs5g-registration-probe
+  namespace: monitoring
+spec:
+  replicas: 0
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: netlabs5g-registration-probe}}
+  template:
+    metadata: {labels: {app: netlabs5g-registration-probe}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      containers:
+      - name: ueransim
+        image: __CHART_IMAGE__
+        imagePullPolicy: Never
+        command: [/bin/sh, /app/worker.sh]
+        securityContext: {privileged: true}
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {memory: 256Mi}
+        env:
+        - name: POD_IP
+          valueFrom: {fieldRef: {fieldPath: status.podIP}}
+        - {name: PROBE_SUPI, valueFrom: {secretKeyRef: {name: netlabs5g-registration-probe, key: supi}}}
+        - {name: PROBE_PERIOD_SECONDS, value: "__PERIOD_SECONDS__"}
+        - {name: PROBE_TARGET, value: "__TARGET__"}
+        volumeMounts:
+        - {name: code, mountPath: /app, readOnly: true}
+        - {name: inputs, mountPath: /inputs, readOnly: true}
+        - {name: state, mountPath: /run/probe}
+      - name: metrics
+        image: python:3.12-slim
+        imagePullPolicy: Never
+        command: [python3, -B, /app/probe.py, --serve]
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        resources:
+          requests: {cpu: 10m, memory: 24Mi}
+          limits: {memory: 64Mi}
+        ports: [{name: metrics, containerPort: 9588}]
+        readinessProbe: {httpGet: {path: /metrics, port: metrics}}
+        volumeMounts:
+        - {name: code, mountPath: /app, readOnly: true}
+        - {name: state, mountPath: /run/probe, readOnly: true}
+      volumes:
+      - {name: code, configMap: {name: netlabs5g-registration-probe}}
+      - {name: inputs, secret: {secretName: netlabs5g-registration-probe}}
+      - {name: state, emptyDir: {sizeLimit: 16Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: netlabs5g-registration-probe
+  namespace: monitoring
+spec:
+  selector: {app: netlabs5g-registration-probe}
+  ports: [{name: metrics, port: 9588, targetPort: metrics}]

@@ -1,0 +1,57 @@
+# Helm chart longhorn 1.7.2 / app v1.7.2 only. Keep local-path the default.
+persistence:
+  defaultClass: false
+  defaultClassReplicaCount: 2
+  reclaimPolicy: Retain
+csi:
+  attacherReplicaCount: 2
+  provisionerReplicaCount: 2
+  resizerReplicaCount: 2
+  snapshotterReplicaCount: 2
+longhornManager:
+  nodeSelector:
+    netlabs5g.io/storage: 'true'
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+longhornDriver:
+  nodeSelector:
+    netlabs5g.io/storage: 'true'
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+longhornUI:
+  replicas: 1
+  nodeSelector:
+    netlabs5g.io/storage: 'true'
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+service:
+  ui:
+    type: ClusterIP
+# These settings also govern dynamically created engine/CSI/instance-manager pods.
+defaultSettings:
+  defaultReplicaCount: 2
+  defaultDataPath: /var/lib/longhorn
+  createDefaultDiskLabeledNodes: true
+  systemManagedComponentsNodeSelector: 'netlabs5g.io/storage:true'
+  taintToleration: 'node-role.kubernetes.io/control-plane:NoSchedule'
+  replicaSoftAntiAffinity: false
+  replicaDiskSoftAntiAffinity: false
+  storageOverProvisioningPercentage: 100
+  storageMinimalAvailablePercentage: 25
+  guaranteedInstanceManagerCPU: 5
+  # 13 Nov 2026 drill: our critical volumes are < 1 GiB, so rebuild two at a time and wait only 60 s for a
+  # failed copy before replacing it (600 s left a node's copies stopped for 10 min after it came back).
+  concurrentReplicaRebuildPerNodeLimit: 2
+  concurrentVolumeBackupRestorePerNodeLimit: 1
+  replicaReplenishmentWaitInterval: 60
+  nodeDownPodDeletionPolicy: delete-deployment-pod
+  autoDeletePodWhenVolumeDetachedUnexpectedly: true
+  allowVolumeCreationWithDegradedAvailability: false
+  upgradeChecker: false
+  allowCollectingLonghornUsageMetrics: false

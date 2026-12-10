@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 1610" role="img" aria-labelledby="title desc">
+  <title id="title">Fresh UE initial access, registration and first data packet</title>
+  <desc id="desc">A schematic untimed sequence from synchronisation and SIB1 through four-step random access, RRC setup, NAS authentication and registration, PDU session establishment and the first GTP-U packet. Optional messages and retries are omitted.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4L0 8Z" fill="#0a709f"/></marker></defs>
+  <rect width="1000" height="1610" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="14" fill="#172b3a">
+    <text x="30" y="32" font-size="16" font-weight="bold">One successful path — not a timed trace or an exhaustive standards procedure</text>
+    <g fill="#e9eef2" stroke="#172b3a">
+      <rect x="30" y="65" width="140" height="65" rx="5"/><rect x="245" y="65" width="140" height="65" rx="5"/>
+      <rect x="450" y="65" width="140" height="65" rx="5"/><rect x="650" y="65" width="150" height="65" rx="5"/>
+      <rect x="850" y="65" width="120" height="65" rx="5"/>
+    </g>
+    <g text-anchor="middle" font-size="16" font-weight="bold"><text x="100" y="92">UE</text><text x="315" y="92">gNB</text><text x="520" y="92">AMF</text><text x="725" y="92">Core services</text><text x="910" y="92">UPF</text></g>
+    <text x="273" y="116">10.10.0.50</text><text x="467" y="116">10.10.0.241</text><text x="666" y="116">AUSF/UDM; SMF</text><text x="869" y="116">.242 or .243</text>
+    <g stroke="#172b3a" stroke-dasharray="4 5"><path d="M100 130V1510"/><path d="M315 130V1510"/><path d="M520 130V1510"/><path d="M725 130V1510"/><path d="M910 130V1510"/></g>
+    <g stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M315 180H100"/><path d="M315 245H100"/>
+      <path d="M100 310H315"/><path d="M315 375H100"/><path d="M100 440H315"/><path d="M315 505H100"/>
+      <path d="M100 570H315"/><path d="M315 570H520"/>
+      <path d="M520 635H725"/><path d="M725 700H520"/>
+      <path d="M520 765H100"/><path d="M100 830H520"/>
+      <path d="M520 895H100"/><path d="M100 930H520"/>
+      <path d="M315 995H100"/><path d="M100 1025H315"/>
+      <path d="M520 1080H100"/><path d="M100 1110H520"/>
+      <path d="M100 1170H520"/><path d="M520 1170H725"/>
+      <path d="M725 1235H910"/><path d="M910 1265H725"/>
+      <path d="M520 1320H315"/><path d="M315 1375H100"/>
+      <path d="M100 1420H315"/><path d="M315 1420H520"/>
+      <path d="M100 1480H315"/><path d="M315 1480H910"/>
+    </g>
+    <text x="112" y="156">Cell search: PSS + SSS + PBCH</text><text x="112" y="173">SSB includes MIB</text>
+    <text x="112" y="221">Decode SIB1: PLMN/TAC, access</text><text x="112" y="238">and random-access configuration</text>
+    <text x="112" y="288">Msg1: PRACH preamble</text>
+    <text x="112" y="350">Msg2: random access response</text><text x="112" y="367">timing advance + uplink grant</text>
+    <text x="112" y="418">Msg3: scheduled RRC setup request</text>
+    <text x="112" y="482">Msg4: contention resolution</text><text x="112" y="499">and RRC setup on this path</text>
+    <text x="112" y="544">RRCSetupComplete</text><text x="112" y="561">+ NAS registration request</text>
+    <text x="330" y="544">Initial UE message:</text><text x="330" y="561">NGAP carries NAS</text>
+    <text x="532" y="610">SBI: request authentication</text><text x="532" y="627">using subscriber services</text>
+    <text x="532" y="678">Authentication data/response path</text>
+    <text x="112" y="743">NAS authentication challenge — via gNB</text>
+    <text x="112" y="808">NAS authentication response — checked through core services</text>
+    <text x="112" y="875">NAS security mode command</text><text x="112" y="919">NAS security mode complete</text>
+    <text x="112" y="973">RRC security procedure has UE/gNB endpoints</text><text x="340" y="1015">Shown separately; grouping/order can vary.</text>
+    <text x="112" y="1061">NAS registration accept</text><text x="112" y="1100">NAS registration complete</text>
+    <text x="112" y="1148">NAS PDU session request: DNN + slice</text><text x="532" y="1156">SMF selection</text>
+    <text x="736" y="1212">N4: PFCP rules</text><text x="736" y="1255">session response</text>
+    <text x="330" y="1295">N2 resource setup</text><text x="330" y="1312">+ session information</text>
+    <text x="112" y="1352">RRC bearer configuration;</text><text x="112" y="1369">carried NAS session acceptance</text>
+    <text x="112" y="1403">UE completion</text><text x="330" y="1403">N2 resource response</text>
+    <text x="112" y="1460">First IP packet over Uu</text><text x="398" y="1460">N3: GTP-U / UDP 2152 → UPF → N6</text>
+    <rect x="30" y="1530" width="940" height="55" rx="5" fill="#e9eef2"/>
+    <text x="45" y="1552">Already required: gNB ↔ AMF NG setup over N2 / SCTP 38412. Authentication uses 5G-AKA.</text>
+    <text x="45" y="1574">No message spacing represents elapsed time. Radio, registration, session and returned-packet gates remain separate.</text>
+  </g>
+</svg>

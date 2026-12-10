@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 1050" role="img" aria-labelledby="title desc">
+  <title id="title">Four deployment options preserve interfaces but change dependencies</title>
+  <desc id="desc">A uses a remote core and WireGuard. B, the default, uses a separate core server and RAN host on one LAN. C combines them. D adds quorum, replicated storage and redundant transport with separate failure tests.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+  <rect width="1000" height="1050" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172b3a">
+    <text x="30" y="35" font-weight="bold">Choose placement first; then review the transport and failure assumptions</text>
+    <rect x="30" y="65" width="940" height="190" rx="6" fill="#ffffff" stroke="#172b3a"/>
+    <text x="50" y="95" font-weight="bold">A — cloud core + WireGuard</text>
+    <rect x="50" y="120" width="220" height="65" rx="5" fill="#e9eef2"/><text x="65" y="147">Authorised RF site</text><text x="65" y="173">UE ↔ Uu ↔ SDR + gNB</text>
+    <path d="M270 154H700" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="310" y="136">N2/N3 inside encrypted transport</text><text x="340" y="181" font-size="14">external link + tunnel + MTU budget</text>
+    <rect x="700" y="120" width="250" height="65" rx="5" fill="#e9eef2"/><text x="715" y="147">Remote core VMs</text><text x="715" y="173">assign approved endpoints later</text>
+    <text x="50" y="225">Central hosting; depends on off-site connectivity and a complete return route.</text>
+    <rect x="30" y="280" width="940" height="210" rx="6" fill="#ffffff" stroke="#0a709f" stroke-width="2"/>
+    <text x="50" y="310" font-weight="bold">B — local LAN; the book's default</text>
+    <rect x="50" y="335" width="250" height="75" rx="5" fill="#e9eef2"/><text x="65" y="364">SDR + ran1: 10.10.0.50</text><text x="65" y="391">Separate radio timing workload</text>
+    <path d="M300 371H690" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="335" y="348">N2: .241 / SCTP 38412</text><text x="335" y="397">N3: .242/.243 / UDP 2152</text>
+    <rect x="690" y="335" width="260" height="75" rx="5" fill="#e9eef2"/><text x="705" y="364">core1: 10.10.0.11</text><text x="705" y="391">coordination + workloads</text>
+    <text x="50" y="449">Short transport path; no tunnel between gNB and core. One core-server failure stops its services.</text>
+    <text x="50" y="476" font-size="14">All shorthand .241/.242/.243 addresses in this panel belong to 10.10.0.0/24.</text>
+    <rect x="30" y="515" width="940" height="175" rx="6" fill="#ffffff" stroke="#172b3a"/>
+    <text x="50" y="545" font-weight="bold">C — one machine for cluster + gNB</text>
+    <rect x="50" y="568" width="900" height="65" rx="5" fill="#e9eef2"/>
+    <text x="70" y="595">SDR ↔ gNB cores</text><path d="M270 593H590" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="285" y="582" font-size="14">N2/N3 via configured host networking</text><text x="610" y="595">cluster + databases on other cores</text>
+    <text x="50" y="667">Fewer boxes; shared CPU, storage, thermal and power failure boundaries. Avoid loopback assumptions.</text>
+    <rect x="30" y="715" width="940" height="295" rx="6" fill="#ffffff" stroke="#b9621e" stroke-width="2"/>
+    <text x="50" y="745" font-weight="bold">D — distributed HA; Chapter 11 extension</text>
+    <rect x="50" y="775" width="260" height="100" rx="5" fill="#e9eef2"/><text x="65" y="804">Primary core/storage server</text><text x="65" y="832">control-plane voter</text><text x="65" y="857">critical workloads + data copy</text>
+    <rect x="370" y="775" width="260" height="100" rx="5" fill="#e9eef2"/><text x="385" y="804">Second compute/storage node</text><text x="385" y="832">control-plane voter</text><text x="385" y="857">standby + second data copy</text>
+    <rect x="690" y="775" width="260" height="100" rx="5" fill="#e9eef2"/><text x="705" y="804">Lightweight remote voter</text><text x="705" y="832">third quorum participant</text><text x="705" y="857">transport role; no data replica</text>
+    <path d="M310 825H370" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/><path d="M630 825H690" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="50" y="915">Node mesh carries coordination; site transport must still reach N2/N3 after a failure.</text>
+    <text x="50" y="946">Quorum + storage + placement + routing + fresh UE/service tests are separate gates.</text>
+    <text x="50" y="977">No fixed recovery time is claimed. Additional nodes and mesh addresses need a Chapter 11 plan.</text>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+# Calico via the tigera operator with an EXPLICIT pool. Never apply the stock custom-resources.yaml:
+# its 192.168.0.0/16 default overlaps typical underlays and took an earlier testbed down.
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata: {name: default}
+spec:
+  calicoNetwork:
+    # Node address from the underlay only. firstFound picked wg0 (10.200.0.1) on the hub after a reboot
+    # (10 Nov 2026): BGP between the nodes never came up and every cross-node pod lost DNS.
+    nodeAddressAutodetectionV4:
+      # 11 Nov 2026: use kubelet's explicit InternalIP for tunnel-only compute nodes.
+      # Previously cidrs: ["${UNDERLAY_CIDR}"]. Existing cloud InternalIPs remain .2/.3.
+      kubernetes: NodeInternalIP
+    ipPools:
+      - blockSize: 26
+        cidr: ${POD_CIDR}
+        encapsulation: VXLANCrossSubnet
+        natOutgoing: Enabled
+        nodeSelector: all()

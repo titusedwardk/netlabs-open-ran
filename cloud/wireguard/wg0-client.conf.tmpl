@@ -1,0 +1,12 @@
+# /etc/wireguard/wg0.conf on the RAN host. chmod 600. Enable: sudo systemctl enable --now wg-quick@wg0
+[Interface]
+Address    = ${WG_CLIENT_IP}/24
+PrivateKey = <CHANGE_ME_WG_PRIVATE_KEY>
+
+[Peer]
+PublicKey = <CHANGE_ME_PEER_WG_PUBLIC_KEY>
+Endpoint   = ${CP_PUBLIC_IP}:${WG_PORT}
+# AllowedIPs is ALSO an ingress filter: UPF replies arrive from worker/pod addresses after Calico masquerade.
+# Narrowing this list makes the host silently drop valid replies (fault T4).
+AllowedIPs = ${WG_SUBNET}, ${UNDERLAY_CIDR}, ${POD_CIDR}
+PersistentKeepalive = 25

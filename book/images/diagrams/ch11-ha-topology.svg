@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 530" role="img" aria-labelledby="title desc">
+  <title id="title">Three stacked control-plane members on the node mesh</title>
+  <desc id="desc">Three local HAProxy endpoints select among the Kubernetes APIs, while two eligible nodes hold Longhorn replicas.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M0 0L8 4L0 8Z" fill="#214e70"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="530" fill="#fff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172a3a">
+    <text x="30" y="31" font-weight="bold">Three voters, two data nodes and one logical API address</text>
+    <g fill="#eef5fa" stroke="#214e70" stroke-width="1.5">
+      <rect x="30" y="62" width="292" height="215" rx="8"/>
+      <rect x="354" y="62" width="292" height="215" rx="8"/>
+      <rect x="678" y="62" width="292" height="215" rx="8"/>
+      <rect x="30" y="350" width="940" height="70" rx="8"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="176" y="92" font-weight="bold">Primary · 10.202.0.1</text>
+      <text x="500" y="92" font-weight="bold">gNB PC · 10.202.0.2</text>
+      <text x="824" y="92" font-weight="bold">Cloud voter · 10.202.0.3</text>
+      <text x="176" y="126">HAProxy · 127.0.0.1:7443</text>
+      <text x="500" y="126">HAProxy · 127.0.0.1:7443</text>
+      <text x="824" y="126">HAProxy · 127.0.0.1:7443</text>
+      <text x="176" y="158">API :6443 · etcd :2379/:2380</text>
+      <text x="500" y="158">API :6443 · etcd :2379/:2380</text>
+      <text x="824" y="158">API :6443 · etcd :2379/:2380</text>
+      <text x="176" y="194">Preferred core and IMS pods</text>
+      <text x="500" y="194">Host gNB + eligible core pods</text>
+      <text x="824" y="194">Voter taint · no critical pods</text>
+      <text x="176" y="246" font-weight="bold">Longhorn replica A</text>
+      <text x="500" y="246" font-weight="bold">Longhorn replica B</text>
+      <text x="824" y="246">No data replica</text>
+      <text x="500" y="376" font-weight="bold">netlabs-mesh · 10.202.0.0/24 · MTU 1420 · full mesh via peer /32s</text>
+      <text x="500" y="402">Calico VXLAN · pod network 10.245.0.0/16 · MTU 1370</text>
+    </g>
+    <g fill="none" stroke="#214e70" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)">
+      <path d="M125 282V344"/>
+      <path d="M443 282V344"/>
+      <path d="M760 282V344"/>
+    </g>
+    <text x="138" y="316">UDP :51830</text>
+    <text x="458" y="316">UDP :51830</text>
+    <text x="775" y="316">SSH relay :51832</text>
+    <rect x="30" y="454" width="940" height="47" rx="6" fill="#e7f4ed" stroke="#214e70"/>
+    <text x="50" y="484">Separate site tunnel 10.200.0.0/24 → routed service IPs 10.201.0.241–243 → ready AMF/UPFs</text>
+  </g>
+</svg>

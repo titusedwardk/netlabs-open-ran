@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 532" role="img" aria-labelledby="title desc">
+  <title id="title">O-RAN management, control and radio paths</title>
+  <desc id="desc">The SMO contains the non-real-time RIC. A1 connects it to the near-real-time RIC. E2 terminates at the RAN, while the O-DU exchanges fronthaul with the O-RU.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#315b71"/>
+    </marker>
+    <style>
+      text{font:16px sans-serif;fill:#172b36}
+      .sub{font-size:15px}.head{font-weight:bold}
+      .box{fill:#e8f1f4;stroke:#315b71;stroke-width:2}
+      .app{fill:#f4eee2;stroke:#315b71;stroke-width:2}
+      .line{fill:none;stroke:#315b71;stroke-width:2;marker-end:url(#tip)}
+    </style>
+  </defs>
+  <path fill="#fff" d="M0 0h1000v532H0z"/>
+  <rect class="box" x="74" y="32" width="852" height="118" rx="8"/>
+  <text class="head" x="98" y="64">SMO · service management and orchestration</text>
+  <rect class="app" x="100" y="81" width="302" height="49" rx="5"/>
+  <text x="117" y="111">Non-RT RIC · rApps · policy</text>
+  <text class="sub" x="552" y="111">Inventory, configuration and fault management</text>
+  <rect class="app" x="74" y="213" width="328" height="80" rx="8"/>
+  <text class="head" x="98" y="243">Near-RT RIC · FlexRIC in our kit</text>
+  <text class="sub" x="98" y="270">xApps · observe and request actions</text>
+  <rect class="box" x="556" y="213" width="370" height="80" rx="8"/>
+  <text class="head" x="579" y="243">E2 node · OAI gNB, CU or DU</text>
+  <text class="sub" x="579" y="270">DU runs the radio scheduler</text>
+  <path class="line" d="M219 131v82"/>
+  <text class="sub" x="231" y="185">A1 · policy</text>
+  <path class="line" d="M741 150v63"/>
+  <text class="sub" x="753" y="184">O1 · management</text>
+  <path class="line" d="M406 248h146" marker-start="url(#tip)"/>
+  <text class="sub" x="427" y="235">E2 · SCTP</text>
+  <path class="line" d="M616 293v76H316v47"/>
+  <text class="sub" x="355" y="355">Split 8 · host samples</text>
+  <path class="line" d="M807 293v123"/>
+  <text class="sub" x="638" y="333">WG4 Open Fronthaul</text>
+  <text class="sub" x="638" y="355">7.2x · C / U / S / M</text>
+  <path class="line" d="M926 116h47v323h-47" stroke-dasharray="6 5"/>
+  <text class="sub" x="821" y="391">Optional direct</text>
+  <text class="sub" x="821" y="410">RU M-plane path</text>
+  <rect class="box" x="159" y="416" width="318" height="68" rx="8"/>
+  <text class="head" x="177" y="443">SDR · software-defined radio</text>
+  <text class="sub" x="177" y="468">Or no hardware in RF simulation</text>
+  <rect class="box" x="556" y="416" width="370" height="68" rx="8"/>
+  <text class="head" x="579" y="443">O-RU · lower PHY and radio</text>
+  <text class="sub" x="579" y="468">S-plane uses a PTP timing source</text>
+  <text class="sub" x="74" y="514">Solid links show logical interfaces and radio paths. The dashed link shows hybrid O-RU management.</text>
+</svg>

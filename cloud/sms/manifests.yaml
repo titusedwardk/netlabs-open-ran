@@ -1,0 +1,104 @@
+# netLabs!UG-5G SMSC (SMS over IMS application server) in namespace ims. Code: ConfigMap netlabs-smsc-app (smsc.py),
+# created by deploy.sh. The S-CSCF reaches it as smsc.<ims domain> (CNAME in the IMS DNS zone -> this headless Service).
+# pymongo is installed once into a persistent volume, so restarts do not need the Internet.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: netlabs-smsc, namespace: ims}
+---
+# follow the AMF log (attaches with their cell) for the daily welcome SMS
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: netlabs-smsc-amf-log, namespace: open5gs}
+rules:
+- {apiGroups: [""], resources: [pods], verbs: [get, list]}
+- {apiGroups: [""], resources: [pods/log], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: netlabs-smsc-amf-log, namespace: open5gs}
+subjects: [{kind: ServiceAccount, name: netlabs-smsc, namespace: ims}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: netlabs-smsc-amf-log}
+---
+# read the gNB site registry (cell -> site name), and nothing else, from namespace monitoring
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: netlabs-smsc-sites, namespace: monitoring}
+rules:
+- {apiGroups: [""], resources: [configmaps], resourceNames: [netlabs5g-sites], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: netlabs-smsc-sites, namespace: monitoring}
+subjects: [{kind: ServiceAccount, name: netlabs-smsc, namespace: ims}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: netlabs-smsc-sites}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: netlabs-smsc-deps, namespace: ims}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: netlabs-smsc, namespace: ims, labels: {app.kubernetes.io/name: netlabs-smsc, app.kubernetes.io/part-of: ims}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: netlabs-smsc}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: netlabs-smsc, app.kubernetes.io/part-of: ims}}
+    spec:
+      serviceAccountName: netlabs-smsc
+      initContainers:
+      - name: deps
+        image: python:3.12-slim
+        command: [sh, -c, 'test -f /deps/.pymongo-4.10.1 && echo "deps cached" || (pip install --no-cache-dir --quiet --target /deps pymongo==4.10.1 && touch /deps/.pymongo-4.10.1)']
+        volumeMounts: [{name: deps, mountPath: /deps}]
+      containers:
+      - name: smsc
+        image: python:3.12-slim
+        command: [python3, -u, /app/smsc.py]
+        envFrom:
+        - configMapRef: {name: netlabs-ai-settings, optional: true}
+        env:
+        - {name: PYTHONPATH, value: /deps}
+        - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+        - {name: MONGO_URI, value: 'mongodb://open5gs-mongodb.open5gs.svc:27017/open5gs'}
+        - {name: IMS_DOMAIN, value: ims.mnc001.mcc001.3gppnetwork.org}
+        - {name: SCSCF_HOST, value: ims-scscf.ims.svc.cluster.local}
+        - {name: SCSCF_PORT, value: "6060"}
+        - {name: SMSC_NUMBER, value: "10000"}
+        - {name: REGISTRY, value: 'k8s:monitoring/netlabs5g-sites/registry.json'}
+        - {name: TZ_HOURS, value: "0"}
+        ports:
+        - {containerPort: 5060, protocol: UDP, name: sip-udp}
+        - {containerPort: 5060, protocol: TCP, name: sip-tcp}
+        - {containerPort: 7090, protocol: UDP, name: reg-udp}
+        - {containerPort: 7090, protocol: TCP, name: reg-tcp}
+        - {containerPort: 9200, protocol: TCP, name: metrics}
+        readinessProbe: {httpGet: {path: /healthz, port: 9200}, initialDelaySeconds: 3}
+        resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+        securityContext: {runAsUser: 10001, runAsNonRoot: true, allowPrivilegeEscalation: false}
+        volumeMounts:
+        - {name: deps, mountPath: /deps}
+        - {name: app, mountPath: /app}
+      volumes:
+      - {name: deps, persistentVolumeClaim: {claimName: netlabs-smsc-deps}}
+      - {name: app, configMap: {name: netlabs-smsc-app}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ims-smsc   # headless: "smsc.<ims domain>" CNAMEs here and resolves to the pod IP (as pcscf/icscf/scscf)
+  namespace: ims
+  labels: {app.kubernetes.io/name: netlabs-smsc, app.kubernetes.io/part-of: ims}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: netlabs-smsc}
+  ports:
+  - {name: sip-udp, port: 5060, protocol: UDP}
+  - {name: sip-tcp, port: 5060, protocol: TCP}
+  - {name: reg-udp, port: 7090, protocol: UDP}
+  - {name: reg-tcp, port: 7090, protocol: TCP}
+  - {name: metrics, port: 9200, protocol: TCP}

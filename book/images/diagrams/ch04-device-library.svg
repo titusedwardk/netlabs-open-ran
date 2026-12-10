@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 590" role="img" aria-labelledby="title desc">
+<title id="title">OAI device-library selection at runtime</title>
+<desc id="desc">load_lib chooses oai_device for normal local radio operation or rfsimulator with the rfsim switch. The normal generic library is a symlink to the selected hardware module. The simulator branch loads librfsimulator.so directly and uses TCP 4043.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#17384b"/></marker></defs>
+<rect width="1000" height="590" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#17384b">
+<text x="30" y="35">One modem executable, different sample backends</text>
+<g fill="#e9f2f5" stroke="#17384b" stroke-width="1.5">
+<rect x="270" y="65" width="460" height="65" rx="5"/><rect x="270" y="170" width="460" height="65" rx="5"/>
+<rect x="30" y="290" width="445" height="75" rx="5"/><rect x="525" y="290" width="445" height="75" rx="5"/>
+<rect x="30" y="420" width="445" height="85" rx="5"/><rect x="525" y="420" width="445" height="85" rx="5"/>
+</g>
+<text x="290" y="93">nr-softmodem / nr-uesoftmodem</text><text x="290" y="118">Device callbacks read and write I/Q samples</text>
+<text x="290" y="198">radio/COMMON/common_lib.c: load_lib()</text><text x="290" y="223">Choose library; resolve device_init</text>
+<text x="49" y="318">Normal local radio: OAI_RF_LIBNAME</text><text x="49" y="347">load liboai_device.so</text>
+<text x="545" y="318">--rfsim: OAI_RFSIM_LIBNAME</text><text x="545" y="347">load librfsimulator.so</text>
+<text x="49" y="448">Symbolic link → liboai_bladerfdevif.so</text><text x="49" y="473">or liboai_usrpdevif.so for USRP</text><text x="49" y="496">The selected module opens its hardware.</text>
+<text x="545" y="448">Simulator device_init sets callbacks</text><text x="545" y="473">Sample socket: TCP 4043</text><text x="545" y="496">gNB server ↔ UE client (127.0.0.1 here)</text>
+<g stroke="#17384b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M500 130V170"/><path d="M400 235V260H250V290"/><path d="M600 235V260H750V290"/>
+<path d="M250 365V420"/><path d="M750 365V420"/>
+</g>
+<text x="510" y="155">initialisation</text><text x="45" y="281">hardware selection</text><text x="765" y="281">runtime flag</text>
+<text x="260" y="395">symlink target</text><text x="760" y="395">device_init()</text>
+<text x="30" y="550">The RF-simulator branch does not require changing liboai_device.so's hardware symlink.</text>
+<text x="30" y="576">N2/N3 networking stays in the modem stack; it is separate from the sample backend.</text>
+</g></svg>

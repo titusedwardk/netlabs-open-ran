@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 660" role="img" aria-labelledby="title desc">
+<title id="title">PFCP headless discovery removes the Service NAT path</title>
+<desc id="desc">In the recorded fault O4 a virtual ClusterIP caused translated UDP PFCP heartbeats to flap. The replacement service has clusterIP None and publishNotReadyAddresses true. DNS returns the current UPF pod endpoint and SMF sends UDP 8805 directly. SMF must restart if that endpoint changes.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#172b3a"/></marker></defs>
+<rect width="1000" height="660" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b3a" stroke="#172b3a" stroke-width="1.5">
+<g stroke="none"><text x="30" y="33" font-weight="bold">Recorded O4 fault: a virtual Service adds UDP translation to N4</text><text x="30" y="60" font-size="14">The heartbeat peer/reply path broke; repeating restoration removed sessions.</text></g>
+<rect x="30" y="115" width="240" height="100" rx="6" fill="#e7f0f6"/>
+<rect x="390" y="115" width="240" height="100" rx="6" fill="#fff1d6"/>
+<rect x="750" y="115" width="220" height="100" rx="6" fill="#e7f0f6"/>
+<g stroke="none" text-anchor="middle"><text x="150" y="145" font-weight="bold">SMF pod</text><text x="150" y="175" font-size="14">PFCP client / server</text><text x="150" y="198" font-size="14">Pod pool 10.244.0.0/16</text>
+<text x="510" y="143" font-weight="bold">open5gs-upf-pfcp</text><text x="510" y="173" font-size="14">Virtual ClusterIP in 10.96.0.0/12</text><text x="510" y="198" font-size="14">kube-proxy NAT / conntrack</text>
+<text x="860" y="145" font-weight="bold">UPF pod</text><text x="860" y="175" font-size="14">PFCP UDP 8805</text><text x="860" y="198" font-size="14">Current pod address</text></g>
+<g fill="none" marker-end="url(#arrow)"><path d="M270 163H390"/><path d="M630 163H750"/><path d="M860 215V265H560V215" stroke-dasharray="6 4"/><path d="M460 215V283H150V215" stroke-dasharray="6 4"/></g>
+<g stroke="none" font-size="14"><text x="286" y="144">UDP 8805</text><text x="649" y="144">translated</text><text x="337" y="300">Heartbeat reply path passes through translation state</text></g>
+<path d="M30 308H970"/>
+<g stroke="none"><text x="30" y="343" font-weight="bold">Tested repair: DNS discovery, then direct pod-to-pod N4</text><text x="30" y="371" font-size="14">Headless Service is a discovery name; application packets bypass the virtual-Service NAT path.</text></g>
+<rect x="30" y="410" width="240" height="100" rx="6" fill="#e7f0f6"/>
+<rect x="390" y="410" width="240" height="100" rx="6" fill="#e8f3ed"/>
+<rect x="750" y="410" width="220" height="100" rx="6" fill="#e7f0f6"/>
+<g stroke="none" text-anchor="middle"><text x="150" y="440" font-weight="bold">SMF pod</text><text x="150" y="467" font-size="14">Resolves peer at startup</text><text x="150" y="491" font-size="14">Caches the resolved endpoint</text>
+<text x="510" y="439" font-weight="bold">open5gs-upf-pfcp</text><text x="510" y="467" font-size="14">clusterIP: None</text><text x="510" y="491" font-size="14">DNS answer = UPF pod IP</text>
+<text x="860" y="440" font-weight="bold">UPF pod</text><text x="860" y="467" font-size="14">Advertises this same name</text><text x="860" y="491" font-size="14">UDP 8805 on pod eth0</text></g>
+<g fill="none"><path d="M270 440H390" marker-end="url(#arrow)" stroke-dasharray="6 4"/><path d="M630 440H750" marker-start="url(#arrow)" stroke-dasharray="6 4"/><path d="M150 510V557H860V510" marker-start="url(#arrow)" marker-end="url(#arrow)"/></g>
+<g stroke="none" font-size="14"><text x="291" y="427">DNS lookup</text><text x="650" y="427">endpoint</text><text x="318" y="547">N4 PFCP / heartbeats · direct UDP 8805</text>
+<text x="30" y="603">publishNotReadyAddresses: true → startup self-resolution before readiness; zero pods still means no endpoint.</text><text x="30" y="632">UPF IP changes → wait for endpoint → restart SMF → AMF → confirm gNB reconnection. Silence is the gate.</text></g>
+</g>
+</svg>

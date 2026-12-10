@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 650" role="img" aria-labelledby="title desc">
+<title id="title">VoNR media policy and QoS flow addition</title><desc id="desc">A simplified sequence from registered UE through SIP and N5 policy to radio reconfiguration, successful NGAP response, media forwarding and flow release.</desc>
+<defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#172b4d"/></marker></defs>
+<rect width="1000" height="650" fill="#fff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" text-anchor="middle">
+<text x="70" y="30">UEs</text><text x="270" y="30">P-CSCF / CSCFs</text><text x="490" y="30">PCF via SCP</text><text x="680" y="30">SMF / UPF</text><text x="895" y="30">AMF / gNB</text>
+<text x="270" y="53">SIP 5060/4060/6060</text><text x="490" y="53">N5 :7777</text><text x="680" y="53">N4 UDP 8805</text><text x="895" y="53">N2 SCTP 38412</text>
+</g>
+<g stroke="#172b4d" fill="none"><path d="M70 70V604M270 70V604M490 70V604M680 70V604M895 70V604" stroke-dasharray="5 5"/>
+<g marker-end="url(#a)" stroke-width="1.5"><path d="M70 96H270"/><path d="M70 154H270"/><path d="M270 211H490"/><path d="M490 263H680"/><path d="M680 315H895"/><path d="M895 366H70"/><path d="M70 405H895"/><path d="M895 452H680"/><path d="M680 505H70"/><path d="M70 560H270"/><path d="M270 588H490"/></g></g>
+<g font-family="sans-serif" font-size="16" fill="#172b4d">
+<text x="80" y="88">REGISTER / AKA / 200; both identities registered</text>
+<text x="80" y="146">INVITE + SDP; remote answer (ordering simplified)</text>
+<text x="280" y="199">Npcf_PolicyAuthorization app session</text>
+<text x="500" y="252">PCC decision: voice 5QI 1</text>
+<text x="688" y="303">PDU Session Resource Modify</text>
+<text x="325" y="354">RRCReconfiguration: add QFI → existing IMS DRB</text>
+<text x="330" y="393">RRCReconfigurationComplete</text>
+<text x="503" y="439">NGAP response lists successfully added QFI</text>
+<text x="238" y="491">DL FAR forwards; N3 GTP-U / RTP / RTCP in both directions</text>
+<text x="80" y="550">BYE; N5 delete → QoS release and response</text>
+<text x="300" y="578">N5 app-session delete; then NGAP flow release</text>
+<text x="24" y="632" fill="#006b5e">Gate: SIP answer + valid Modify response + two-way media + release. A “successful” gNB log alone is insufficient.</text>
+</g></svg>

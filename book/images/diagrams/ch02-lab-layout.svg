@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 590" role="img" aria-labelledby="title desc">
+<title id="title">Chapter 2 physical LAN and address plan</title>
+<desc id="desc">Internet through the router at 10.10.0.1 to one switch, core1, optional core2, ran1 and workstation. DHCP and MetalLB ranges do not overlap. N2 uses SCTP 38412 and N3 uses UDP 2152.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#235f75"/></marker></defs>
+<style>text{font:16px sans-serif;fill:#172c38}.small{font-size:14px}.box{fill:#edf4f6;stroke:#235f75;stroke-width:2}.line{fill:none;stroke:#235f75;stroke-width:2;marker-start:url(#arrow);marker-end:url(#arrow)}.head{font-weight:bold}</style>
+<rect width="1000" height="590" fill="white"/>
+<text x="30" y="35" class="head">Option B: one isolated lab LAN · 10.10.0.0/24</text>
+<rect x="30" y="65" width="215" height="85" rx="5" class="box"/>
+<text x="50" y="94">Internet uplink</text><text x="50" y="118" class="small">Package / image</text><text x="50" y="139" class="small">downloads</text>
+<path d="M245 107H365" class="line"/><text x="263" y="89" class="small">NAT / routing</text>
+<rect x="365" y="65" width="265" height="85" rx="5" class="box"/>
+<text x="385" y="94">Lab router · 10.10.0.1</text><text x="385" y="122" class="small">Gateway + local DNS</text><text x="385" y="143" class="small">UDP / TCP 53</text>
+<path d="M497 150V220" class="line"/><text x="515" y="190" class="small">Ethernet</text>
+<rect x="290" y="220" width="420" height="60" rx="5" class="box"/>
+<text x="315" y="255">Lab switch · no extra upstream bridge</text>
+<path d="M330 280V320H140V355" class="line"/><path d="M435 280V355" class="line"/><path d="M565 280V320H675V355" class="line"/><path d="M670 280V305H890V355" class="line"/>
+<text x="34" y="339" class="small">Ethernet</text><text x="452" y="328" class="small">Ethernet</text><text x="692" y="339" class="small">Ethernet</text><text x="810" y="327" class="small">Ethernet</text>
+<rect x="30" y="355" width="220" height="110" rx="5" class="box"/>
+<text x="45" y="384" class="head">core1 · 10.10.0.11</text><text x="45" y="411" class="small">Control plane + workloads</text><text x="45" y="438" class="small">N2 .241 / N3 .242, .243</text>
+<rect x="290" y="355" width="225" height="110" rx="5" class="box"/>
+<text x="305" y="384" class="head">core2 · 10.10.0.12</text><text x="305" y="411" class="small">Optional second node</text><text x="305" y="438" class="small">No local-path replication</text>
+<rect x="565" y="355" width="215" height="110" rx="5" class="box"/>
+<text x="580" y="384" class="head">ran1 · 10.10.0.50</text><text x="580" y="411" class="small">N2 SCTP 38412</text><text x="580" y="438" class="small">N3 GTP-U UDP 2152</text>
+<rect x="805" y="355" width="170" height="110" rx="5" class="box"/>
+<text x="820" y="384" class="head">Workstation</text><text x="820" y="411" class="small">10.10.0.100</text><text x="820" y="438" class="small">Admin SSH TCP 22</text>
+<rect x="30" y="490" width="945" height="75" rx="5" fill="white" stroke="#235f75"/>
+<text x="45" y="516">Static hosts: .11, .12, .50, .60, .100 · visitor DHCP example: .150–.199</text>
+<text x="45" y="545">MetalLB: 10.10.0.240–10.10.0.250 · excluded from DHCP · services use these addresses later</text>
+</svg>

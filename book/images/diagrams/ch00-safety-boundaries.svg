@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 700" role="img" aria-labelledby="title desc">
+  <title id="title">Human authority separates RF operation from network inspection</title>
+  <desc id="desc">The RAN host connects to the core over N2 and N3. Its SDR has a separate physical RF path through an antenna or a rated attenuated cabled path. Human inspection and written authority precede transmission.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+  <rect width="1000" height="700" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="16" fill="#172b3a">
+    <text x="35" y="38" font-weight="bold">A passing computer-network check does not authorise RF transmission</text>
+    <rect x="35" y="75" width="930" height="100" rx="6" fill="#e9eef2" stroke="#b9621e" stroke-width="2"/>
+    <text x="55" y="107" font-weight="bold">Human gate before transmission</text>
+    <text x="55" y="136">Written band/site/power authority · rated RF chain · power/cooling · separation · live-user agreement</text>
+    <text x="55" y="160" font-size="14">No universal safe distance or attenuation value: use actual equipment ratings and the approved RF plan.</text>
+    <rect x="35" y="225" width="295" height="145" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="55" y="257" font-weight="bold">RAN host: 10.10.0.50</text>
+    <text x="55" y="287">Full-power charger + fast CPU</text>
+    <text x="55" y="315">gNB owns the SDR while running</text>
+    <text x="55" y="345">Do not probe an in-use board.</text>
+    <rect x="650" y="225" width="315" height="145" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="670" y="257" font-weight="bold">Core server: 10.10.0.11</text>
+    <text x="670" y="287">AMF N2: 10.10.0.241</text>
+    <text x="670" y="315">UPF N3: 10.10.0.242</text>
+    <text x="670" y="345">Check users before disruption.</text>
+    <path d="M330 280H650" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="365" y="263">N2 — SCTP 38412</text>
+    <path d="M330 335H650" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="365" y="320">N3 — UDP 2152</text>
+    <path d="M180 370V415" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="200" y="401">USB 3: samples + control</text>
+    <rect x="35" y="415" width="295" height="115" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="55" y="447" font-weight="bold">SDR: $SDR_SERIAL</text>
+    <text x="55" y="477">Correct supply and cooling</text>
+    <text x="55" y="507">Every TX port has a safe load.</text>
+    <path d="M330 455H445" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="351" y="439">RF path</text>
+    <rect x="445" y="415" width="520" height="115" rx="6" fill="#ffffff" stroke="#b9621e" stroke-width="2"/>
+    <text x="465" y="447" font-weight="bold">Choose and inspect the intended path</text>
+    <text x="465" y="477">Antenna: correct band, connector and controlled distance</text>
+    <text x="465" y="507">Cabled: 50-ohm chain + rated load/attenuation</text>
+    <path d="M705 530V580" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="725" y="562">only after RF gate</text>
+    <rect x="445" y="580" width="520" height="75" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="465" y="611">UE or test receiver: input stays below its rated maximum</text>
+    <text x="465" y="638" font-size="14">Protect both directions; never join TX directly to RX without calculation.</text>
+    <text x="35" y="599" font-weight="bold">Agent boundary</text>
+    <text x="35" y="628">Read files and explain checks.</text>
+    <text x="35" y="655">Human owns RF and equipment.</text>
+  </g>
+</svg>

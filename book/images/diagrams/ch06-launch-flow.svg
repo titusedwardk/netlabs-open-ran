@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 725" role="img" aria-labelledby="title desc">
+<title id="title">5g-up pre-flight and watchdog flow</title>
+<desc id="desc">A human starts the cell after RF checks. The launcher checks host, transport and bladeRF readiness, opens captures, starts the gNB and monitors process, scheduler, AMF and log flood conditions. Other families use a reviewed adaptation and manual radio-readiness gate.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8Z" fill="#172b4d"/></marker></defs>
+<rect width="1000" height="725" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" stroke="#172b4d" stroke-width="1.5">
+<rect x="35" y="20" width="580" height="65" rx="8" fill="#fff2d5"/>
+<text x="325" y="47" text-anchor="middle" stroke="none">Human gate: authorisation, RF wiring, idle radio, test window</text>
+<text x="325" y="71" text-anchor="middle" stroke="none">lab.env + reviewed GNB_CONF + correct device library</text>
+<path d="M325 85 V115" marker-end="url(#a)"/>
+<rect x="35" y="115" width="580" height="76" rx="8" fill="#e9f2ff"/>
+<text x="325" y="144" text-anchor="middle" stroke="none">Load settings / options; refuse duplicate boot service</text>
+<text x="325" y="172" text-anchor="middle" stroke="none">Check config and executable; arrange privileges</text>
+<path d="M325 191 V221" marker-end="url(#a)"/>
+<rect x="35" y="221" width="580" height="76" rx="8" fill="#e9f2ff"/>
+<text x="325" y="250" text-anchor="middle" stroke="none">CPU clock under load / performance policy / transport</text>
+<text x="325" y="278" text-anchor="middle" stroke="none">Original: bladeRF serial + FPGA 0.16.0 check</text>
+<path d="M325 297 V327" marker-end="url(#a)"/>
+<rect x="35" y="327" width="580" height="76" rx="8" fill="#e6f4f1"/>
+<text x="325" y="356" text-anchor="middle" stroke="none">Clean slate; create new run; open captures</text>
+<text x="325" y="384" text-anchor="middle" stroke="none">lo UDP 9999; RAN_IF SCTP 38412 / UDP 2152</text>
+<path d="M325 403 V433" marker-end="url(#a)"/>
+<rect x="35" y="433" width="580" height="76" rx="8" fill="#e6f4f1"/>
+<text x="325" y="462" text-anchor="middle" stroke="none">Start nr-softmodem → gnb_N.log</text>
+<text x="325" y="490" text-anchor="middle" stroke="none">RU RF-start marker / NGSetupResponse check</text>
+<path d="M325 509 V539" marker-end="url(#a)"/>
+<rect x="35" y="539" width="580" height="92" rx="8" fill="#e9f2ff"/>
+<text x="325" y="567" text-anchor="middle" stroke="none">Every 5 s: process, Frame.Slot activity, AMF, log flood</text>
+<text x="325" y="593" text-anchor="middle" stroke="none">Fail: exit; no scheduler 15 s; AMF lost 90 s;</text>
+<text x="325" y="617" text-anchor="middle" stroke="none">no initial NG Setup 120 s; sustained log flood</text>
+<rect x="685" y="221" width="285" height="110" rx="8" fill="#fff2d5"/>
+<text x="827" y="249" text-anchor="middle" stroke="none">UHD / Lime adaptation</text>
+<text x="827" y="276" text-anchor="middle" stroke="none">Human checks images / clocks</text>
+<text x="827" y="303" text-anchor="middle" stroke="none">Lime: source repair required first</text>
+<path d="M615 260 H685" marker-end="url(#a)"/>
+<rect x="685" y="433" width="285" height="100" rx="8" fill="#fff2d5"/>
+<text x="827" y="461" text-anchor="middle" stroke="none">Failure + watchdog on:</text>
+<text x="827" y="488" text-anchor="middle" stroke="none">retain log, stop gNB, wait 2 s</text>
+<text x="827" y="515" text-anchor="middle" stroke="none">increment N and restart</text>
+<path d="M615 580 H650 V483 H685" fill="none" marker-end="url(#a)"/>
+<text x="632" y="560" stroke="none">fail</text>
+<path d="M685 471 H615" marker-end="url(#a)"/>
+<path d="M325 631 V665" marker-end="url(#a)"/>
+<text x="340" y="653" stroke="none" font-size="14">human stop / failure with restarts disabled</text>
+<rect x="35" y="665" width="935" height="42" rx="8" fill="#fff2d5"/>
+<text x="502" y="692" text-anchor="middle" stroke="none">Human stop / no-watchdog failure: stop supervision, gNB and captures; retain evidence</text>
+<text x="685" y="385" stroke="none">External gate: second SDR sees SSB</text>
+</g></svg>

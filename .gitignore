@@ -1,0 +1,32 @@
+# Local credentials, profiles and generated deployments
+/secrets/
+/rendered/
+/site/*.env
+!/site/local-lan.example.env
+*.env
+!*.example.env
+!/book/lab.env
+!/secrets.example/sim-example.env
+*.key
+*.pem
+*.p12
+*.kubeconfig
+id_rsa*
+id_ed25519*
+/keys/
+/captures/
+*.pcap
+*.pcapng
+*.pcap.zst
+*.pcapng.zst
+*.log
+
+# Build and test outputs
+/book/build/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+# bladeRF images fetched from Nuand by ran/bladerf/images/fetch-images.sh
+ran/bladerf/images/*.img
+ran/bladerf/images/*.rbf

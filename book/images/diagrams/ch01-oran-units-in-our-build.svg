@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 860" role="img" aria-labelledby="title desc">
+  <title id="title">Where the RU, DU, CU and RIC run in this build</title>
+  <desc id="desc">One OAI nr-softmodem process on the RAN host contains the CU (RRC, PDCP, SDAP), the DU (RLC, MAC, upper PHY) and the RU software (lower PHY). The SDR and antenna complete the RU. F1 and E1 are function calls inside the process. The CU reaches the AMF over N2 and the UPF over N3 on the core server, and the E2 agent reaches the near-RT RIC in namespace ric. No SMO or non-RT RIC is deployed.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker>
+    <marker id="arrowr" markerWidth="9" markerHeight="9" refX="1" refY="4" orient="auto"><path d="M8 0L0 4L8 8Z" fill="#0a709f"/></marker>
+  </defs>
+  <rect width="1000" height="860" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="15" fill="#172b3a">
+    <text x="30" y="34" font-size="17" font-weight="bold">Monolithic OAI gNB with a split-8 SDR: one process holds the CU, the DU and the RU software</text>
+
+    <!-- UE -->
+    <rect x="30" y="70" width="250" height="70" rx="6" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="45" y="98" font-weight="bold">UE</text>
+    <text x="45" y="122">phone, or OAI nr-uesoftmodem</text>
+    <path d="M50 140V430" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrowr)"/>
+    <text x="62" y="174">Uu: air, cable or rfsim</text>
+
+    <rect x="75" y="200" width="205" height="128" rx="4" fill="#f3f5f7" stroke="#6b7a86" stroke-dasharray="5 4"/>
+    <text x="88" y="224" font-weight="bold">Simulated mode</text>
+    <text x="88" y="250">rfsim: TCP port 4043</text>
+    <text x="88" y="274">carries the samples;</text>
+    <text x="88" y="298">no SDR and no air</text>
+
+    <!-- RU hardware -->
+    <rect x="30" y="430" width="250" height="190" rx="6" fill="#fdebd3" stroke="#b5651d" stroke-width="2"/>
+    <text x="45" y="458" font-weight="bold">RU, hardware part</text>
+    <text x="45" y="486">antenna, filters,</text>
+    <text x="45" y="510">amplifiers</text>
+    <text x="45" y="538">SDR board $SDR_SERIAL:</text>
+    <text x="45" y="562">mixers, ADC and DAC,</text>
+    <text x="45" y="586">sample clock</text>
+
+    <path d="M280 556H366" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrowr)"/>
+    <text x="288" y="544" font-size="13">USB I/Q</text>
+    <text x="288" y="576" font-size="13">split 8</text>
+
+    <!-- RAN host -->
+    <rect x="352" y="62" width="300" height="560" rx="6" fill="#ffffff" stroke="#172b3a" stroke-width="2"/>
+    <text x="366" y="88" font-weight="bold">ran1 ($RAN_HOST_IP)</text>
+    <text x="366" y="110">one nr-softmodem process</text>
+
+    <rect x="366" y="126" width="272" height="52" rx="4" fill="#efe4f7" stroke="#7a3ba5"/>
+    <text x="378" y="148" font-weight="bold">E2 agent (optional)</text>
+    <text x="378" y="169" font-size="13">e2_agent block; E2_AGENT=ON build</text>
+
+    <rect x="366" y="190" width="272" height="130" rx="4" fill="#dbe6fb" stroke="#3b5ba5" stroke-width="2"/>
+    <text x="378" y="213" font-weight="bold">CU</text>
+    <text x="378" y="238">CU-CP: RRC, NGAP to AMF</text>
+    <text x="378" y="262">CU-UP: SDAP, PDCP,</text>
+    <text x="378" y="284">GTP-U to UPF</text>
+    <text x="378" y="308" font-size="13">E1 between them: inside process</text>
+
+    <rect x="366" y="328" width="272" height="44" rx="4" fill="#f3f5f7" stroke="#6b7a86" stroke-dasharray="5 4"/>
+    <text x="378" y="348" font-size="14">F1: direct calls, no socket</text>
+    <text x="378" y="366" font-size="13">MACRLCs tr_n_preference local_RRC</text>
+
+    <rect x="366" y="380" width="272" height="118" rx="4" fill="#dff1e2" stroke="#2f7d3b" stroke-width="2"/>
+    <text x="378" y="403" font-weight="bold">DU</text>
+    <text x="378" y="428">RLC, MAC and scheduler</text>
+    <text x="378" y="452">upper PHY (L1s block)</text>
+    <text x="378" y="476" font-size="13">MACRLCs tr_s_preference local_L1</text>
+
+    <rect x="366" y="506" width="272" height="100" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="2"/>
+    <text x="378" y="529" font-weight="bold">RU, software part</text>
+    <text x="378" y="553">lower PHY: OFDM, IFFT/FFT,</text>
+    <text x="378" y="575">sample timing</text>
+    <text x="378" y="597" font-size="13">RUs block, local_rf = "yes"</text>
+
+
+    <!-- Core server -->
+    <rect x="690" y="62" width="280" height="560" rx="6" fill="#ffffff" stroke="#172b3a" stroke-width="2"/>
+    <text x="704" y="88" font-weight="bold">core1 ($CORE_NODE_IP)</text>
+    <text x="704" y="110">Kubernetes</text>
+
+    <rect x="704" y="126" width="252" height="52" rx="4" fill="#efe4f7" stroke="#7a3ba5"/>
+    <text x="716" y="148" font-weight="bold">near-RT RIC (FlexRIC)</text>
+    <text x="716" y="169" font-size="13">$RIC_E2_IP, namespace ric, xApps</text>
+
+    <rect x="704" y="200" width="252" height="52" rx="4" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="716" y="222" font-weight="bold">AMF $AMF_N2_IP</text>
+    <text x="716" y="243" font-size="13">N2: NGAP over SCTP 38412</text>
+
+    <rect x="704" y="264" width="252" height="52" rx="4" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="716" y="286" font-weight="bold">UPF $UPF_N3_IP</text>
+    <text x="716" y="307" font-size="13">N3: GTP-U over UDP 2152</text>
+
+    <rect x="704" y="328" width="252" height="70" rx="4" fill="#e9eef2" stroke="#172b3a"/>
+    <text x="716" y="350">SMF, AUSF, UDM, UDR,</text>
+    <text x="716" y="372">NRF, PCF, NSSF, SCP,</text>
+    <text x="716" y="392" font-size="13">MongoDB: the 3GPP core, not O-RAN</text>
+
+    <rect x="704" y="420" width="252" height="110" rx="4" fill="#f3f5f7" stroke="#6b7a86" stroke-dasharray="5 4"/>
+    <text x="716" y="444" font-weight="bold" fill="#4d5b66">Not deployed</text>
+    <text x="716" y="468" fill="#4d5b66">SMO, non-RT RIC, rApps,</text>
+    <text x="716" y="490" fill="#4d5b66">O1 and A1</text>
+    <text x="716" y="515" font-size="13" fill="#4d5b66">Prometheus and Grafana are not O1</text>
+
+    <!-- links -->
+    <path d="M638 152H704" stroke="#7a3ba5" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="660" y="144" font-size="13">E2</text>
+    <path d="M638 226H704" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="660" y="218" font-size="13">N2</text>
+    <path d="M638 284H704" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrowr)"/>
+    <text x="660" y="276" font-size="13">N3</text>
+
+    <!-- legend and options -->
+    <rect x="30" y="650" width="940" height="190" rx="6" fill="#f7f9fa" stroke="#172b3a"/>
+    <text x="48" y="678" font-weight="bold">Colour key</text>
+    <rect x="48" y="692" width="22" height="16" fill="#dbe6fb" stroke="#3b5ba5"/><text x="78" y="705">CU</text>
+    <rect x="130" y="692" width="22" height="16" fill="#dff1e2" stroke="#2f7d3b"/><text x="160" y="705">DU</text>
+    <rect x="212" y="692" width="22" height="16" fill="#fdebd3" stroke="#b5651d"/><text x="242" y="705">RU</text>
+    <rect x="294" y="692" width="22" height="16" fill="#efe4f7" stroke="#7a3ba5"/><text x="324" y="705">RIC path</text>
+    <text x="48" y="740" font-weight="bold">Other placements the same software supports</text>
+    <text x="48" y="766">F1 split: run the CU and the DU as two nr-softmodem processes joined by F1 over SCTP.</text>
+    <text x="48" y="792">E1 split: the CU-UP runs as its own nr-cuup process.</text>
+    <text x="48" y="818">O-RAN 7.2x: an O-RU replaces the SDR and the RU software; the O-DU links it over Ethernet.</text>
+  </g>
+</svg>

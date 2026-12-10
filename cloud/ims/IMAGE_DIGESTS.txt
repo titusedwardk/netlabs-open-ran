@@ -1,0 +1,6 @@
+docker.io/gradiant/open5gs:2.7.5  docker.io/gradiant/open5gs@sha256:75277742fc8a4a82cb406a9ea38e05d2c5ff8f6af1cdc756ed2f37fc74f02629
+ghcr.io/herlesupreeth/docker_dns:master  ghcr.io/herlesupreeth/docker_dns@sha256:61d5cd8c31c066f12a9f2efe9800aec6ce00ad62be4550008a8e283e40bd536d
+ghcr.io/herlesupreeth/docker_kamailio:master  ghcr.io/herlesupreeth/docker_kamailio@sha256:efc9df818c239d28cd61a822d62ce0201b6ca3047f6fa653233bfa84498510de
+ghcr.io/herlesupreeth/docker_mysql:master  ghcr.io/herlesupreeth/docker_mysql@sha256:a03ac89dbc7de0b0d75e5600ae6542ad9abb620a3c71848ba715a0a5926f81fc
+ghcr.io/herlesupreeth/docker_pyhss:master  ghcr.io/herlesupreeth/docker_pyhss@sha256:67876ced93002181933d706cb047ffee9f855f3f61a43b184a01981987853a82
+ghcr.io/herlesupreeth/docker_rtpengine:master  ghcr.io/herlesupreeth/docker_rtpengine@sha256:99b7000aae4e4077eda95bf9346671e5f62496214644fbe3cbb7e470c6c91287

@@ -1,0 +1,276 @@
+# netLabs!UG-5G alerts (Prometheus -> Alertmanager -> Ops /api/alertmanager -> SMS to the alert recipients set on the
+# Ops Messages page). Mobile sites (registry "mobile": true, e.g. site-a) never raise off-air / unreachable alerts.
+# Alertmanager inhibits a site's other alerts while SiteUnreachable fires for it.
+groups:
+- name: netlabs5g-sites
+  rules:
+  - alert: StationBuildMismatch
+    expr: |
+      netlabs5g_build_info{release!="__OAI_RELEASE__"} == 1
+      and on (site) (max by (site) (netlabs5g_gnb_up) == 1)
+    for: 5m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} runs {{ $labels.release }}; pinned release is __OAI_RELEASE__"
+  - alert: SiteUnreachable
+    expr: |
+      max by (site) (netlabs5g_backhaul_up{kind="site"}) == 0
+      unless on (site) netlabs5g_site_info{job=~"hub|cloud-hub", mobile="true"}
+    for: 3m
+    labels: {severity: critical}
+    annotations:
+      summary: "{{ $labels.site }} unreachable (tunnel down: power, internet or the PC is off)"
+  - alert: CellOffAir
+    expr: |
+      (max by (site) (netlabs5g_gnb_up) == 0 and on (site) max by (site) (netlabs5g_backhaul_up{kind="site"}) == 1)
+      unless on (site) netlabs5g_site_info{job=~"hub|cloud-hub", mobile="true"}
+    for: 5m
+    labels: {severity: critical}
+    annotations:
+      summary: "{{ $labels.site }} cell off air (site reachable, no gNB running)"
+  - alert: CellNotAtAMF
+    expr: max by (site) (netlabs5g_gnb_up) == 1 and on (site) max by (site) (netlabs5g_gnb_ng_setup) == 0
+    for: 3m
+    labels: {severity: critical}
+    annotations:
+      summary: "{{ $labels.site }} gNB transmits but has no NG link to the AMF (restart the gNB)"
+  - alert: SchedulerStalled
+    expr: max by (site) (netlabs5g_gnb_up) == 1 and on (site) max by (site) (netlabs5g_gnb_scheduler_alive) == 0
+    for: 2m
+    labels: {severity: critical}
+    annotations:
+      summary: "{{ $labels.site }} gNB scheduler stalled (no Frame.Slot for 2 min)"
+  - alert: E2NodeDown
+    # The cell radiates (site exporter) but the near-RT RIC has no E2 association with it. Cells keep working without the RIC;
+    # this only means no RAN telemetry for that cell (RIC pod down, E2 path 10.10.0.247:36421 blocked, or the gNB's E2 agent off).
+    expr: |
+      max by (site) (netlabs5g_gnb_up) == 1
+      and on (site) max by (site) (netlabs5g_e2_node_connected) == 0
+    for: 10m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} gNB is on air but not connected to the near-RT RIC (E2 to 10.10.0.247:36421); no RAN telemetry for this cell"
+  - alert: GnbRestarted
+    expr: max by (site) (delta(netlabs5g_gnb_watchdog_restarts[10m])) > 0
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} gNB restarted by the watchdog"
+  - alert: GnbLogFlood
+    expr: max by (site) (rate(netlabs5g_gnb_log_bytes_total[2m])) > 1e6
+    for: 1m
+    labels: {severity: critical}
+    annotations:
+      summary: "{{ $labels.site }} gNB log grows {{ $value | humanize1024 }}B/s (looping gNB?)"
+  - alert: SiteRebooted
+    expr: max by (site) (changes(netlabs5g_host_boot_time_seconds[10m])) > 0
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} rebooted (power cut or restart)"
+  - alert: SiteDiskLow
+    expr: min by (site) (netlabs5g_host_disk_free_bytes{path="/"}) < 5e9
+    for: 10m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} disk almost full ({{ $value | humanize1024 }}B free)"
+  - alert: SiteCpuThrottled
+    expr: max by (site) (netlabs5g_gnb_up) == 1 and on (site) max by (site) (netlabs5g_host_cpu_mhz{stat="avg"}) < 1000
+    for: 5m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} CPU throttled (average {{ $value }} MHz): the gNB cannot keep real time"
+  - alert: RadioOverruns
+    expr: max by (site) (rate(netlabs5g_gnb_rx_overruns_total[5m])) > 0.5
+    for: 10m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} radio RX overruns ({{ $value | printf \"%.1f\" }}/s): host or USB falling behind"
+  - alert: SiteLogShippingFailing
+    expr: max by (site) (netlabs5g_logship_up) == 0 unless on (site) netlabs5g_site_info{job=~"hub|cloud-hub", mobile="true"}
+    for: 15m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} cannot push logs to Loki"
+  - alert: TunnelOnTcpFallback
+    # ran/site/tcp_tunnel.py moved WireGuard to TCP through SSH because UDP to the hub stopped working (15 Oct 2026: the
+    # campus blocked outbound UDP). The cell keeps working; it returns to UDP by itself once the hub answers there again.
+    # Only while the station radiates a cell: the laptop off air on a UDP-blocking Wi-Fi is not news.
+    expr: |
+      max by (site) (netlabs5g_tunnel_transport{transport="tcp"}) == 1
+      and on (site) max by (site) (netlabs5g_gnb_up) == 1
+    for: 30m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} tunnel running over TCP fallback (UDP to the hub blocked); cell OK, higher latency"
+  - alert: TunnelFallbackNotReady
+    # The fallback service runs but its SSH session to the hub or its local relay is down (hub key not authorised, port 22
+    # blocked, ...). On UDP nothing breaks yet, but nothing would take over if UDP were blocked again.
+    # On the site: sudo netlabs5g-site tunnel-tcp status
+    expr: |
+      max by (site) (netlabs5g_tunnel_fallback_installed) == 1
+      and on (site) max by (site) (netlabs5g_tunnel_fallback_ready) == 0
+      and on (site) max by (site) (netlabs5g_gnb_up) == 1
+    for: 30m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} TCP tunnel fallback not ready (SSH to the hub or relay down): no safety net if UDP is blocked again"
+  - alert: TunnelFallbackStopped
+    # The fallback service ran on this station in the last day but its state file has gone stale (service stopped or
+    # crash-looping): nothing would take over if UDP were blocked again. On the site: sudo netlabs5g-site tunnel-tcp status
+    expr: |
+      max by (site) (max_over_time(netlabs5g_tunnel_fallback_installed[1d])) == 1
+      and on (site) max by (site) (netlabs5g_tunnel_fallback_installed) == 0
+      and on (site) max by (site) (netlabs5g_gnb_up) == 1
+    for: 15m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} TCP tunnel fallback service stopped: no safety net if UDP is blocked again (sudo netlabs5g-site tunnel-tcp status)"
+
+- name: netlabs5g-paths
+  rules:
+  - alert: PathLatencyHigh
+    expr: netlabs5g:path_rtt_ms:p95_5m{vantage="site", segment="tunnel"} > 150
+    for: 10m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} tunnel round trip p95 {{ $value | printf \"%.0f\" }} ms"
+  - alert: PathLossHigh
+    expr: netlabs5g:path_loss:ratio_5m{vantage=~"site|hub", segment=~"tunnel|site"} > 0.05
+    for: 10m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} packet loss {{ $value | humanizePercentage }} on the tunnel ({{ $labels.vantage }} side)"
+  - alert: CoreInternetDown
+    expr: max(netlabs5g_path_up{vantage="upf", segment="n6"}) == 0
+    for: 3m
+    labels: {severity: critical}
+    annotations:
+      summary: "core has no internet: the UPF cannot reach 1.1.1.1 or 8.8.8.8 (phones get no data)"
+  - alert: ImsNotAnswering
+    expr: max by (target) (netlabs5g_path_up{vantage="smsc", segment="ims-sip"}) == 0
+    for: 3m
+    labels: {severity: critical}
+    annotations:
+      summary: "IMS {{ $labels.target }} does not answer SIP OPTIONS (calls and SMS affected)"
+
+- name: netlabs5g-core
+  rules:
+  # Distinct reasons avoid delaying a stale handshake by a second ten-minute hold.
+  # Enrollment gates these rules, so the cloud-only deployment has no false remote alert.
+  - alert: RemoteWorkerDown
+    expr: |
+      max by (node) (netlabs5g_compute_registered) == 1
+      unless on (node) max by (node) (kube_node_status_condition{condition="Ready",status="true"}) == 1
+    for: 10m
+    labels: {severity: critical, reason: NotReady}
+    annotations:
+      summary: "remote worker {{ $labels.node }} unavailable (NotReady); cloud attach, SMS and alerts stay online"
+  - alert: RemoteWorkerDown
+    expr: |
+      max by (node) (netlabs5g_compute_last_handshake_timestamp_seconds) > 0
+      and on (node) (time() - max by (node) (netlabs5g_compute_last_handshake_timestamp_seconds) >= 600)
+    labels: {severity: critical, reason: WireGuard}
+    annotations:
+      summary: "remote worker {{ $labels.node }} unavailable (WireGuard); cloud attach, SMS and alerts stay online"
+  - alert: RemoteWorkerDown
+    expr: max by (node) (netlabs5g_compute_last_handshake_timestamp_seconds) == 0
+    for: 10m
+    labels: {severity: critical, reason: PeerMissing}
+    annotations:
+      summary: "remote worker {{ $labels.node }} unavailable (PeerMissing); cloud attach, SMS and alerts stay online"
+  - alert: CoreNodeCpuOutsideKubernetes
+    # node-exporter instance -> uname nodename -> cAdvisor node; do not join different scrape ports by instance.
+    # Ignore idle/iowait and guest modes (guest is already counted in user/nice).
+    expr: |
+      (
+        sum by (node) (
+          label_replace(
+            sum by (instance) (rate(node_cpu_seconds_total{job="node-exporter",mode!~"idle|iowait|guest|guest_nice"}[5m]))
+            * on (instance) group_left (nodename) node_uname_info{job="node-exporter"},
+            "node", "$1", "nodename", "(.+)"
+          )
+        )
+        - on (node) sum by (node) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m]))
+      ) > 3
+    for: 30m
+    labels: {severity: critical}
+    annotations:
+      summary: "core node {{ $labels.node }} uses over 3 CPU cores outside Kubernetes for 30 min (unexpected host workload; run node-audit.sh)"
+  - alert: CoreFunctionDown
+    expr: |
+      kube_deployment_status_replicas_available{namespace=~"open5gs|ims",deployment!~"netlabs-ai(-cp)?|netlabs-agent|netlabs-search"}
+      < kube_deployment_spec_replicas{namespace=~"open5gs|ims",deployment!~"netlabs-ai(-cp)?|netlabs-agent|netlabs-search"}
+    for: 2m
+    labels: {severity: critical}
+    annotations:
+      summary: "core {{ $labels.deployment }} not running"
+  # AI loss must not create CoreFunctionDown and inhibit independent phone-critical alerts.
+  - alert: AiFunctionDown
+    expr: |
+      kube_deployment_status_replicas_available{namespace="ims",deployment=~"netlabs-ai(-cp)?|netlabs-agent|netlabs-search"}
+      < kube_deployment_spec_replicas{namespace="ims",deployment=~"netlabs-ai(-cp)?|netlabs-agent|netlabs-search"}
+    for: 2m
+    labels: {severity: warning}
+    annotations:
+      summary: "AI {{ $labels.deployment }} not running; cloud attach, ordinary SMS and alerts stay online"
+  - alert: CorePodRestarting
+    expr: sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=~"open5gs|ims"}[15m])) > 0
+    labels: {severity: warning}
+    annotations:
+      summary: "core pod {{ $labels.pod }} restarted"
+  - alert: NoGnbAtAmf
+    expr: max(gnb) == 0
+    for: 15m
+    labels: {severity: warning}
+    annotations:
+      summary: "no gNB connected to the AMF for 15 min"
+  - alert: RegistrationFailures
+    expr: sum(increase(fivegs_amffunction_rm_reginitfail[15m])) > 5
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $value | printf \"%.0f\" }} failed registrations in 15 min"
+  - alert: CoreNodeDiskLow
+    expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.1
+    for: 10m
+    labels: {severity: warning}
+    annotations:
+      summary: "core node {{ $labels.node }} disk {{ $value | humanizePercentage }} free"
+  - alert: MonitoringTargetDown
+    expr: up{job=~"hub|ops|sms|path-prober|open5gs|loki|alertmanager|ric"} == 0
+    for: 5m
+    labels: {severity: warning}
+    annotations:
+      summary: "monitoring target {{ $labels.job }} {{ $labels.instance }} down"
+
+- name: netlabs5g-ric
+  rules:
+  - alert: RicRestarting
+    expr: sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace="ric", container=~"ric|exporter"}[15m])) > 2
+    labels: {severity: warning}
+    annotations:
+      summary: "near-RT RIC container restarted {{ $value | printf \"%.0f\" }} times in 15 min (FlexRIC asserts on some E2 disconnect cases; cells re-register by themselves)"
+
+- name: netlabs5g-backups
+  rules:
+  - alert: BackupMissing
+    expr: |
+      time() - (
+        kube_cronjob_status_last_successful_time{namespace="ims",cronjob="netlabs5g-backup"}
+        or on (namespace, cronjob) kube_cronjob_created{namespace="ims",cronjob="netlabs5g-backup"}
+      ) > 26 * 3600
+      or absent(kube_cronjob_created{namespace="ims",cronjob="netlabs5g-backup"})
+    for: 5m
+    labels: {severity: critical}
+    annotations:
+      summary: "Nightly database backup missing or no success for 26 hours"
+  - alert: BackupMirrorStale
+    # Only sites where `netlabs5g-site backup-mirror on` was run; the clock starts at the newer of last success and enabling.
+    expr: |
+      time() - (
+        netlabs5g_backup_last_success_timestamp_seconds > 0
+        or on (site) netlabs5g_backup_mirror_enabled_timestamp_seconds
+      ) > 50 * 3600
+      and on (site) netlabs5g_backup_mirror_enabled_timestamp_seconds
+    for: 5m
+    labels: {severity: warning}
+    annotations:
+      summary: "{{ $labels.site }} has no verified database backup newer than 50 hours"

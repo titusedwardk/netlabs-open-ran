@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-labelledby="title desc">
+<title id="title">FDD frequency pairs and a TDD slot and symbol pattern</title><desc id="desc">The n1 example transmits downlink and uplink simultaneously at separate frequencies. The n78 reference divides five milliseconds into seven downlink slots, one special slot and two uplink slots. The special slot has six downlink symbols, four guard symbols and four uplink symbols.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#17212b"/></marker></defs>
+<style>text{font:16px sans-serif;fill:#17212b}.small{font-size:14px}.edge{stroke:#17212b;stroke-width:1.5}.arrow{stroke:#17212b;stroke-width:2;fill:none;marker-end:url(#arrow)}</style>
+<rect width="1000" height="650" fill="#fff"/>
+<text x="25" y="31">FDD n1: a frequency pair · both directions can occupy the same time interval</text>
+<text x="25" y="78">DL 2164.85 MHz</text><rect class="edge" x="215" y="54" width="740" height="42" fill="#d7e9f4"/><text x="400" y="81">gNB transmits → UE receives</text>
+<text x="25" y="136">UL 1974.85 MHz</text><rect class="edge" x="215" y="112" width="740" height="42" fill="#d8eee0"/><text x="400" y="139">UE transmits → gNB receives</text>
+<path class="arrow" d="M215 173H955"/><text x="650" y="195" class="small">time → (190 MHz frequency separation)</text>
+<text x="25" y="235">TDD n78 reference: one carrier · 30 kHz SCS · ten 0.5 ms slots in each 5 ms pattern</text>
+<g class="edge">
+<rect x="215" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="289" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="363" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="437" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="511" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="585" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="659" y="255" width="74" height="55" fill="#d7e9f4"/><rect x="733" y="255" width="74" height="55" fill="#fbe4bd"/><rect x="807" y="255" width="74" height="55" fill="#d8eee0"/><rect x="881" y="255" width="74" height="55" fill="#d8eee0"/>
+</g>
+<text x="25" y="287">DDDDDDDSUU</text>
+<text x="245" y="287">D</text><text x="319" y="287">D</text><text x="393" y="287">D</text><text x="467" y="287">D</text><text x="541" y="287">D</text><text x="615" y="287">D</text><text x="689" y="287">D</text><text x="763" y="287">S</text><text x="837" y="287">U</text><text x="911" y="287">U</text>
+<text x="215" y="335" class="small">0</text><text x="728" y="335" class="small">3.5 ms</text><text x="907" y="335" class="small">5 ms</text>
+<path class="arrow" d="M770 344V376H660V402"/><text x="25" y="397">Expand S: 14 symbols</text>
+<g class="edge"><rect x="215" y="412" width="318" height="60" fill="#d7e9f4"/><rect x="533" y="412" width="212" height="60" fill="#fbe4bd"/><rect x="745" y="412" width="212" height="60" fill="#d8eee0"/>
+<path d="M268 412V428M268 456V472M321 412V428M321 456V472M374 412V428M374 456V472M427 412V428M427 456V472M480 412V428M480 456V472M586 412V428M586 456V472M639 412V428M639 456V472M692 412V428M692 456V472M798 412V428M798 456V472M851 412V428M851 456V472M904 412V428M904 456V472" fill="none"/></g>
+<text x="311" y="444">6 DL symbols</text><text x="574" y="444">4 guard symbols</text><text x="795" y="444">4 UL symbols</text>
+<text x="25" y="509">DL = 7 × 14 + 6 = 104 symbols; UL = 2 × 14 + 4 = 32; guard = 4; total = 140.</text>
+<text x="25" y="540">Resource fractions: 74.29% DL / 22.86% UL / 2.86% guard; these are not application data rates.</text>
+<text x="25" y="577">Guard time lets RF direction switch and earlier transmissions clear the receiving path.</text>
+<text x="25" y="608">Neighbouring TDD cells must coordinate frame time AND DL/UL pattern to reduce cross-link interference.</text>
+</svg>

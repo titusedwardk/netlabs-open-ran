@@ -1,0 +1,19 @@
+diff --git a/executables/nr-ue-ru.c b/executables/nr-ue-ru.c
+index 2e082b1..f3a18da 100644
+--- a/executables/nr-ue-ru.c
++++ b/executables/nr-ue-ru.c
+@@ -315,6 +315,14 @@ void nrue_init_openair0(void)
+     openair0_config_t *cfg = &openair0_cfg[ru_id];
+     cfg->configFilename    = NULL;
+     cfg->sample_rate       = frame_parms->samples_per_subframe * 1e3;
++    // RF filter bandwidth, as the gNB sets it; left at 0, bladeRF clamps to 1.5 MHz
++    double unused_sample_rate;
++    get_samplerate_and_bw(frame_parms->numerology_index,
++                          frame_parms->N_RB_DL,
++                          frame_parms->threequarter_fs,
++                          &unused_sample_rate,
++                          &cfg->tx_bw,
++                          &cfg->rx_bw);
+ 
+     if (frame_parms->frame_type == TDD)
+       cfg->duplex_mode = duplex_mode_TDD;

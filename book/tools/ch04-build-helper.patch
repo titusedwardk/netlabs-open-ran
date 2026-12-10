@@ -1,0 +1,12 @@
+diff --git a/cmake_targets/tools/build_helper b/cmake_targets/tools/build_helper
+--- a/cmake_targets/tools/build_helper
++++ b/cmake_targets/tools/build_helper
+@@ -103,7 +103,7 @@ get_distribution_release() {
+ check_supported_distribution() {
+     local distribution=$(get_distribution_release)
+     case "$distribution" in
+-        "ubuntu24.04") return 0 ;;
++        "ubuntu24.04" | "ubuntu26.04") return 0 ;;
+         "ubuntu22.04") return 0 ;;
+         "debian11")    return 0 ;;
+         "debian12")    return 0 ;;

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+<title id="title">Cabled (conducted) gNB bench and its power budget</title>
+<desc id="desc">The gNB SDR transmit port feeds the software-UE SDR receive port through two fixed attenuators; the UE transmit port feeds the gNB receive port through two more. Unused transmit ports are terminated. The power budget P_rx = P_tx minus cable loss minus attenuation is written under each path.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8Z" fill="#172b4d"/></marker></defs>
+<rect width="1000" height="560" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" stroke="#172b4d" stroke-width="1.5">
+<text x="35" y="34" stroke="none">Cabled FDD bench: one attenuated path per direction, no antennas anywhere</text>
+<rect x="35" y="60" width="200" height="250" rx="8" fill="#e9f2ff"/>
+<text x="135" y="90" text-anchor="middle" stroke="none">gNB SDR</text>
+<text x="135" y="112" text-anchor="middle" font-size="13" stroke="none">(5g-up, CABLED_TX_ATT,</text>
+<text x="135" y="128" text-anchor="middle" font-size="13" stroke="none">CABLED_RX_GAIN)</text>
+<text x="60" y="175" stroke="none">TX</text>
+<text x="60" y="255" stroke="none">RX</text>
+<text x="60" y="295" font-size="13" stroke="none">TX2 → 50 Ω load</text>
+<rect x="765" y="60" width="200" height="250" rx="8" fill="#e3fcef"/>
+<text x="865" y="90" text-anchor="middle" stroke="none">Software-UE SDR</text>
+<text x="865" y="112" text-anchor="middle" font-size="13" stroke="none">(nr-uesoftmodem,</text>
+<text x="865" y="128" text-anchor="middle" font-size="13" stroke="none">CABLED_UE_*_GAIN)</text>
+<text x="930" y="175" text-anchor="end" stroke="none">RX</text>
+<text x="930" y="255" text-anchor="end" stroke="none">TX</text>
+<text x="940" y="295" text-anchor="end" font-size="13" stroke="none">TX2 → 50 Ω load</text>
+<line x1="235" y1="170" x2="345" y2="170" marker-end="url(#a)"/>
+<rect x="350" y="150" width="110" height="40" rx="6" fill="#fff0b3"/>
+<text x="405" y="176" text-anchor="middle" stroke="none">30 dB</text>
+<line x1="460" y1="170" x2="535" y2="170"/>
+<rect x="540" y="150" width="110" height="40" rx="6" fill="#fff0b3"/>
+<text x="595" y="176" text-anchor="middle" stroke="none">30 dB</text>
+<line x1="650" y1="170" x2="760" y2="170" marker-end="url(#a)"/>
+<text x="500" y="140" text-anchor="middle" font-size="14" stroke="none">DL path, e.g. 2164.8 MHz</text>
+<line x1="760" y1="250" x2="655" y2="250" marker-end="url(#a)"/>
+<rect x="540" y="230" width="110" height="40" rx="6" fill="#fff0b3"/>
+<text x="595" y="256" text-anchor="middle" stroke="none">30 dB</text>
+<line x1="540" y1="250" x2="465" y2="250" marker-end="url(#a)"/>
+<rect x="350" y="230" width="110" height="40" rx="6" fill="#fff0b3"/>
+<text x="405" y="256" text-anchor="middle" stroke="none">30 dB</text>
+<line x1="350" y1="250" x2="240" y2="250" marker-end="url(#a)"/>
+<text x="500" y="295" text-anchor="middle" font-size="14" stroke="none">UL path, e.g. 1974.8 MHz</text>
+<rect x="35" y="340" width="930" height="120" rx="8" fill="#f4f5f7"/>
+<text x="55" y="370" stroke="none">Power budget, written down before connecting anything (one line per direction):</text>
+<text x="55" y="400" font-family="monospace" stroke="none">P_rx = P_tx(max, datasheet, at this frequency) − L_cables − A_fixed</text>
+<text x="55" y="428" font-family="monospace" stroke="none">e.g.  +8 dBm − 1 dB − 60 dB = −53 dBm   (target about −60 to −50 dBm at full gain)</text>
+<text x="55" y="452" font-size="14" stroke="none">The first attenuator sees the full P_tx: rate it accordingly. Keep RX far below the receiver's absolute maximum input.</text>
+<text x="35" y="495" font-size="14" stroke="none">Keep the two boards ≥ 1 m apart or shield one: an unshielded board radiates, and at 60 dB of cable loss that leakage can rival the cable path.</text>
+<text x="35" y="520" font-size="14" stroke="none">TDD: one frequency; use the same two paths (or a splitter/circulator arrangement) and never join TX to RX without attenuation.</text>
+<text x="35" y="545" font-size="14" stroke="none">Phones have no RF connector: put them in an RF shield box with coupling antennas, cabled through attenuators (Chapter 8).</text>
+</g>
+</svg>

@@ -1,0 +1,8 @@
+{
+  "gnb_cpus": "8-15",
+  "cluster_cpus": "0-7,16-19",
+  "system_reserved": {"cpu": "8500m", "memory": "2Gi", "ephemeral-storage": "1Gi"},
+  "kube_reserved": {"cpu": "500m", "memory": "1Gi", "ephemeral-storage": "1Gi"},
+  "eviction_hard": {"memory.available": "750Mi", "nodefs.available": "10%", "imagefs.available": "15%", "nodefs.inodesFree": "5%"},
+  "max_pods": 60
+}

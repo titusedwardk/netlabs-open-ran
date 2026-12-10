@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 750" role="img" aria-labelledby="title desc">
+<title id="title">One Open5GS subscriber, one default slice, two DNNs and two media PCC templates</title>
+<desc id="desc">SIM1 has security and UE aggregate rate fields. Its default SST 1 SD 000001 slice contains internet and ims sessions. Internet default 5QI is 9 with ARP 8. IMS default 5QI is 5 with ARP 1. The IMS PCC templates permit 5QI 1 voice and 5QI 2 video with stored fallback rates, not measured radio guarantees. N5 supplies negotiated runtime filters; stored flow arrays are empty.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#172b3a"/></marker></defs>
+<rect width="1000" height="750" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b3a" stroke="#172b3a" stroke-width="1.5">
+<rect x="25" y="30" width="300" height="120" rx="6" fill="#e7f0f6"/>
+<g stroke="none"><text x="42" y="58" font-weight="bold">Subscriber · SIM1</text><text x="42" y="86">IMSI 001010000000101</text><text x="42" y="111">MSISDN 100101</text><text x="42" y="136" font-size="14">UE-AMBR: 1 Gbps DL / UL</text></g>
+<rect x="425" y="30" width="270" height="120" rx="6" fill="#e7f0f6"/>
+<g stroke="none"><text x="442" y="59" font-weight="bold">slice[0]</text><text x="442" y="87">SST 1 · SD 000001</text><text x="442" y="112" font-size="14">default_indicator: true</text><text x="442" y="136" font-size="14">The same slice owns both DNNs</text></g>
+<path d="M325 89H425" fill="none" marker-end="url(#arrow)"/>
+<text x="348" y="77" stroke="none" font-size="14">default</text>
+<rect x="25" y="225" width="300" height="190" rx="6" fill="#e8f3ed"/>
+<g stroke="none"><text x="42" y="254" font-weight="bold">security</text><text x="42" y="282" font-size="14">K / OPc from lab.env test values</text><text x="42" y="308" font-size="14">op: null · authentication AMF 8000</text><text x="42" y="334" font-size="14">SQN: 0 initially, then runtime state</text><text x="42" y="368" font-size="14">Not the AMF network function;</text><text x="42" y="393" font-size="14">never put real keys in screenshots.</text></g>
+<path d="M175 150V225" fill="none" marker-end="url(#arrow)"/>
+<text x="185" y="191" stroke="none" font-size="14">subscriber-level fields</text>
+<rect x="385" y="225" width="275" height="190" rx="6" fill="#e8f3ed"/>
+<rect x="700" y="225" width="275" height="190" rx="6" fill="#fff1d6"/>
+<g stroke="none"><text x="402" y="254" font-weight="bold">session: internet</text><text x="402" y="282" font-size="14">type 3: IPv4v6 permitted</text><text x="402" y="308" font-size="14">Default 5QI 9 · ARP priority 8</text><text x="402" y="334" font-size="14">Session-AMBR 1 Gbps DL / UL</text><text x="402" y="360" font-size="14">Pool 10.45.0.0/16 · N6 NAT</text><text x="402" y="393" font-size="14">pcc_rule: []</text>
+<text x="717" y="254" font-weight="bold">session: ims</text><text x="717" y="282" font-size="14">type 3: IPv4v6 permitted</text><text x="717" y="308" font-size="14">Default 5QI 5 · ARP priority 1</text><text x="717" y="334" font-size="14">Session-AMBR 1 Gbps DL / UL</text><text x="717" y="360" font-size="14">Pool 10.46.0.0/16 · no N6 NAT</text><text x="717" y="393" font-size="14">pcc_rule: [voice, video]</text></g>
+<g fill="none" marker-end="url(#arrow)"><path d="M560 150V190H522V225"/><path d="M560 190H837V225"/><path d="M837 415V455H522V505"/><path d="M837 455V505"/></g>
+<text x="620" y="180" stroke="none" font-size="14">session[] · two data networks</text>
+<text x="690" y="447" stroke="none" font-size="14">IMS media PCC templates</text>
+<rect x="385" y="505" width="275" height="160" rx="6" fill="#fff1d6"/>
+<rect x="700" y="505" width="275" height="160" rx="6" fill="#fff1d6"/>
+<g stroke="none"><text x="402" y="535" font-weight="bold">Voice · 5QI 1</text><text x="402" y="562" font-size="14">ARP 2 · capability/vulnerability 2/1</text><text x="402" y="589" font-size="14">GBR / MBR: 128 / 128 Kbps</text><text x="402" y="616" font-size="14">Same rates in DL and UL</text><text x="402" y="644" font-size="14">flow: []</text>
+<text x="717" y="535" font-weight="bold">Video · 5QI 2</text><text x="717" y="562" font-size="14">ARP 4 · capability/vulnerability 2/2</text><text x="717" y="589" font-size="14">GBR / MBR: 1024 / 2048 Kbps</text><text x="717" y="616" font-size="14">Same rates in DL and UL</text><text x="717" y="644" font-size="14">flow: []</text></g>
+<rect x="25" y="505" width="300" height="160" rx="6" fill="#e7f0f6"/>
+<g stroke="none"><text x="42" y="535" font-weight="bold">Chapter 9 · N5 at call setup</text><text x="42" y="562" font-size="14">P-CSCF / AF → PCF → SMF</text><text x="42" y="589" font-size="14">Negotiated media packet filters</text><text x="42" y="616" font-size="14">use these authorisation templates.</text><text x="42" y="644" font-size="14">Stored flow arrays remain empty.</text></g>
+<path d="M325 583H385" fill="none" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+<g stroke="none" font-size="14"><text x="25" y="707">Default-session ARP capability/vulnerability: 1/2 (Disabled/Enabled). PCC entries use the distinct values shown.</text><text x="25" y="733">Correct database policy prepares the core; it does not prove a SIM key match, working calls or dedicated radio GBR.</text></g>
+</g>
+</svg>

@@ -1,0 +1,26 @@
+# IMS core for VoNR on the Open5GS 5GC (PLMN 001/01), adapted from herlesupreeth/docker_open5gs
+# (commit in src/UPSTREAM_COMMIT). Apply in order: 00, 10, 20, 25, 30.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ims
+---
+# Shared environment for the docker_open5gs init scripts (they sed these into the configs).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ims-env
+  namespace: ims
+  labels:
+    app.kubernetes.io/part-of: ims
+data:
+  MCC: "001"
+  MNC: "01"
+  DNS_IP: "10.96.53.53"                          # fixed ClusterIP of Service ims-dns
+  MYSQL_IP: "ims-mysql.ims.svc.cluster.local"    # hostname works everywhere the scripts use it
+  RTPENGINE_IP: "10.46.0.1"                      # RTPEngine shares the ims-core pod netns
+  PYHSS_BIND_PORT: "3875"
+  ICSCF_BIND_PORT: "3869"
+  SCSCF_BIND_PORT: "3870"
+  PCSCF_BIND_PORT: "3871"
+  PCRF_BIND_PORT: "3873"

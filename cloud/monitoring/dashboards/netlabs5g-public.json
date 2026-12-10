@@ -1,0 +1,452 @@
+{
+ "uid": "netlabs5g-public",
+ "title": "netLabs!UG-5G \u2013 public overview",
+ "description": "Live aggregate network status.",
+ "tags": [
+  "public"
+ ],
+ "timezone": "Etc/UTC",
+ "editable": false,
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "30s",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "graphTooltip": 1,
+ "panels": [
+  {
+   "type": "stat",
+   "title": "Cells on air",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(((max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) * on (site) max by (site) (netlabs5g_gnb_ng_setup{site=~\"site-b|site-c|site-a\"})) or (max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) == 0) or (max by (site) (up{job=\"sites\",site=~\"site-b|site-c|site-a\"}) == 0))) and (count(((max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) * on (site) max by (site) (netlabs5g_gnb_ng_setup{site=~\"site-b|site-c|site-a\"})) or (max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) == 0) or (max by (site) (up{job=\"sites\",site=~\"site-b|site-c|site-a\"}) == 0))) == 3)",
+     "legendFormat": "Cells on air",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0f6e6e",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "area",
+    "textMode": "auto",
+    "justifyMode": "center"
+   },
+   "id": 1,
+   "gridPos": {
+    "h": 5,
+    "w": 8,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Registered devices",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(fivegs_amffunction_rm_registeredsubnbr)",
+     "legendFormat": "Registered devices",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0f6e6e",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "area",
+    "textMode": "auto",
+    "justifyMode": "center"
+   },
+   "id": 2,
+   "gridPos": {
+    "h": 5,
+    "w": 8,
+    "x": 8,
+    "y": 0
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Registration success (24 h)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(increase(fivegs_amffunction_rm_reginitsucc[24h])) / sum(increase(fivegs_amffunction_rm_reginitreq[24h]))",
+     "legendFormat": "Registration success",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0f6e6e",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "area",
+    "textMode": "auto",
+    "justifyMode": "center"
+   },
+   "id": 3,
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 16,
+    "y": 0
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Session success (24 h)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(increase(fivegs_smffunction_sm_pdusessioncreationsucc{snssai!=\"\"}[24h])) / sum(increase(fivegs_smffunction_sm_pdusessioncreationreq{snssai!=\"\"}[24h]))",
+     "legendFormat": "Session success",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0f6e6e",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "area",
+    "textMode": "auto",
+    "justifyMode": "center"
+   },
+   "id": 4,
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 20,
+    "y": 0
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Availability per site (24 h)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (display) (label_replace(label_replace(label_replace(avg_over_time(((max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) * on (site) max by (site) (netlabs5g_gnb_ng_setup{site=~\"site-b|site-c|site-a\"})) or (max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) == 0) or (max by (site) (up{job=\"sites\",site=~\"site-b|site-c|site-a\"}) == 0))[24h:1m]) and on (site) (count_over_time(((max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) * on (site) max by (site) (netlabs5g_gnb_ng_setup{site=~\"site-b|site-c|site-a\"})) or (max by (site) (netlabs5g_gnb_up{site=~\"site-b|site-c|site-a\"}) == 0) or (max by (site) (up{job=\"sites\",site=~\"site-b|site-c|site-a\"}) == 0))[24h:1m]) >= 1440), \"display\", \"SITE-B\", \"site\", \"site-b\"), \"display\", \"Site C lab\", \"site\", \"site-c\"), \"display\", \"Mobile station\", \"site\", \"site-a\"))",
+     "legendFormat": "{{display}}",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 12,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 5,
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 5
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Backhaul round trip per site",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (display) (label_replace(label_replace(label_replace(max by (site) (netlabs5g_backhaul_rtt_ms{kind=\"site\",stat=\"avg\",site=~\"site-b|site-c|site-a\"}), \"display\", \"SITE-B\", \"site\", \"site-b\"), \"display\", \"Site C lab\", \"site\", \"site-c\"), \"display\", \"Mobile station\", \"site\", \"site-a\"))",
+     "legendFormat": "{{display}}",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 12,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 6,
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 5
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "User-plane throughput",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "(sum(rate(container_network_receive_bytes_total{namespace=\"open5gs\",pod=~\"open5gs-upf-.*\",interface=\"ogstun\"}[2m])) + sum(rate(container_network_transmit_bytes_total{namespace=\"open5gs\",pod=~\"open5gs-upf-.*\",interface=\"ogstun\"}[2m])) + sum(rate(container_network_receive_bytes_total{namespace=\"ims\",pod=~\"ims-core-.*\",interface=\"ogstun2\"}[2m])) + sum(rate(container_network_transmit_bytes_total{namespace=\"ims\",pod=~\"ims-core-.*\",interface=\"ogstun2\"}[2m]))) * 8",
+     "legendFormat": "User-plane throughput",
+     "instant": false,
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 12,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 7,
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 13
+   }
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "links": []
+}

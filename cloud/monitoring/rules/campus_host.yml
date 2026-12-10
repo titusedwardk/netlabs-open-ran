@@ -1,0 +1,18 @@
+groups:
+- name: campus-host
+  rules:
+  - alert: CampusIpConflict
+    expr: netlabs5g_ip_conflict == 1
+    for: 0m
+    labels: {severity: critical}
+    annotations:
+      summary: 'campus IP {{ $labels.ip }} on {{ $labels.interface }} conflicts with MAC {{ $labels.mac }}'
+  - alert: CampusUdpEgressDegraded
+    expr: |
+      (netlabs5g_udp_egress_cloud == 0)
+      or (netlabs5g_udp_egress_check_success == 0)
+      or (time() - netlabs5g_udp_egress_last_run_timestamp_seconds > 90)
+    for: 1m
+    labels: {severity: warning}
+    annotations:
+      summary: 'campus UDP cloud path unavailable or guard failing; Internet UDP may be blocked by campus'

@@ -1,0 +1,31 @@
+# promtool test rules budget_test.yml  — checks the latency-budget arithmetic (cloud/monitoring/rules/recording.yml)
+rule_files: [recording.yml]
+evaluation_interval: 30s
+tests:
+- interval: 30s
+  input_series:
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="site",site="s1",segment="lan",target="gateway"}', values: '4x10'}
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="site",site="s1",segment="tunnel",target="hub"}', values: '10x10'}
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="site",site="s1",segment="core-lan",target="worker"}', values: '12x10'}
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="site",site="s1",segment="core-pod",target="upf"}', values: '13x10'}
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="upf",site="s1",segment="site",target="s1"}', values: '15x10'}
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="upf",site="s1",segment="ue",target="001",imsi="001",msisdn="100"}', values: '40x10'}
+  - {series: 'netlabs5g:path_rtt_ms:p50_5m{vantage="upf",segment="n6",target="1.1.1.1"}', values: '20x10'}
+  promql_expr_test:
+  - expr: netlabs5g:latency_budget_ms
+    eval_time: 2m
+    exp_samples:
+    - {labels: 'netlabs5g:latency_budget_ms{site="s1",part="1 site LAN/Wi-Fi"}', value: 4}
+    - {labels: 'netlabs5g:latency_budget_ms{site="s1",part="2 internet path + WireGuard"}', value: 6}
+    - {labels: 'netlabs5g:latency_budget_ms{site="s1",part="3 hub to core node"}', value: 2}
+    - {labels: 'netlabs5g:latency_budget_ms{site="s1",part="4 core node to UPF pod"}', value: 1}
+    - {labels: 'netlabs5g:latency_budget_ms{site="s1",part="5 radio (gNB + air)"}', value: 25}
+    - {labels: 'netlabs5g:latency_budget_ms{site="s1",part="6 UPF to internet (N6)"}', value: 20}
+  - expr: netlabs5g:latency_e2e_ms
+    eval_time: 2m
+    exp_samples:
+    - {labels: 'netlabs5g:latency_e2e_ms{site="s1"}', value: 58}
+  - expr: netlabs5g:latency_bottleneck
+    eval_time: 2m
+    exp_samples:
+    - {labels: 'netlabs5g:latency_bottleneck{site="s1",part="5 radio (gNB + air)"}', value: 25}

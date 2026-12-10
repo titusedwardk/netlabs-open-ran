@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+<title id="title">Recorded n1 survey and the two carrier positions</title><desc id="desc">Schematic of recorded frequency intervals, not invented PSD samples. Quiet observations outside n1 and incomplete coverage of the final nominal channel are labelled.</desc>
+<rect width="1000" height="510" fill="white"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d">
+<text x="40" y="30">Recorded intervals only: no continuous trace or absolute power calibration</text>
+<path d="M50 105H950M189.44 88V195M950 88V195" stroke="#172b4d" stroke-width="2"/>
+<text x="50" y="80">2099 MHz</text><text x="189" y="80">2110: n1 DL begins</text><text x="850" y="80">2170: n1 ends</text>
+<rect x="50" y="130" width="126.76" height="65" fill="#d9eee8"/><rect x="189.44" y="130" width="621.12" height="65" fill="#e4b6b1"/><rect x="189.44" y="130" width="50.70" height="65" fill="#b33b32"/><rect x="823.24" y="130" width="101.41" height="65" fill="#d9eee8"/>
+<text x="55" y="155">2099–2109</text><text x="55" y="180">quiet, outside n1</text><text x="300" y="155">2110–2159 MHz occupied: 7–21 dB above floor</text><text x="300" y="180">Strongest: 2110–2114 MHz, 18–21 dB above floor</text><text x="805" y="220">2160–2168 quiet</text>
+<text x="50" y="255">Old cell: nominal 10 MHz channel 2110.65–2120.65 MHz; centre 2115.65 MHz</text>
+<path d="M197.68 278H324.44" stroke="#172b4d" stroke-width="10"/><path d="M201.73 300H238.24" stroke="#b33b32" stroke-width="12"/><text x="350" y="284">SIB1 CRB 0–15: 2110.97–2113.85 MHz</text><text x="350" y="310">This allocation overlaps the strongest external carrier.</text>
+<text x="50" y="353">Moved cell: centre 2164.85 MHz; nominal channel 2159.85–2169.85 MHz</text><path d="M821.34 380H948.10" stroke="#172b4d" stroke-width="10"/>
+<text x="50" y="423">Important: the recorded quiet interval is 8 MHz wide. It cannot alone prove a 10 MHz channel</text><text x="50" y="448">plus guards is quiet. Re-survey both nominal edges and the paired UL before reusing this plan.</text><text x="50" y="483">Frequency increases → (horizontal positions proportional; labels displaced for readability)</text>
+</g></svg>

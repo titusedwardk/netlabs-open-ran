@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "destination_storage_class": "netlabs-replicated",
+  "writer_namespaces": ["open5gs", "ims"],
+  "writer_deployments": [{"namespace": "monitoring", "name": "netlabs5g-ops"}],
+  "databases": [
+    {"namespace": "open5gs", "name": "open5gs-mongodb"},
+    {"namespace": "ims", "name": "ims-mysql"}
+  ],
+  "move": {
+    "mongodb": {"namespace": "open5gs", "deployment": "open5gs-mongodb", "claim": "open5gs-mongodb", "verify": "mongo", "state": "Open5GS subscribers and netlabs_messaging (SMSC/Ops durable data)"},
+    "mysql": {"namespace": "ims", "deployment": "ims-mysql", "claim": "ims-mysql-data", "verify": "mysql", "state": "IMS databases including PyHSS; PyHSS itself uses emptyDir logs"},
+    "smsc": {"namespace": "ims", "deployment": "netlabs-smsc", "claim": "netlabs-smsc-deps", "verify": "files", "state": "Cached Python dependencies; durable messages already live in MongoDB"},
+    "ops": {"namespace": "monitoring", "deployment": "netlabs5g-ops", "claim": "netlabs5g-ops-deps", "verify": "files", "state": "Cached Python dependencies; durable subscriber state already lives in MongoDB"}
+  },
+  "stay_on_primary": [
+    {"namespace": "monitoring", "claim": "prometheus-data"},
+    {"namespace": "monitoring", "claim": "loki-data"},
+    {"namespace": "monitoring", "claim": "grafana-data"},
+    {"namespace": "ims", "claim": "netlabs-ai-models"},
+    {"namespace": "ims", "claim": "netlabs-ai-cp-models"},
+    {"namespace": "ims", "claim": "netlabs-kb"},
+    {"namespace": "ims", "claim": "netlabs-agent-deps"}
+  ]
+}

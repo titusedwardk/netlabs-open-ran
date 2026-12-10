@@ -1,0 +1,62 @@
+# Alertmanager: Prometheus alerts (../rules/alerts.yml) -> Ops /api/alertmanager -> SMS to the alert recipients set on
+# the Ops Messages page. Bearer token in Secret netlabs5g-alert-token (created by deploy.sh, shared with the Ops app).
+# A site's own alerts are muted while it is unreachable (one SMS: "site unreachable", not five).
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: alertmanager-config, namespace: monitoring}
+data:
+  alertmanager.yml: |
+    route:
+      receiver: ops-sms
+      group_by: [alertname, site]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+    receivers:
+    - name: ops-sms
+      webhook_configs:
+      - url: http://netlabs5g-ops.monitoring.svc:8080/api/alertmanager
+        send_resolved: true
+        max_alerts: 20
+        http_config:
+          authorization: {type: Bearer, credentials_file: /etc/alertmanager/token/token}
+    inhibit_rules:
+    - source_matchers: [alertname="SiteUnreachable"]
+      target_matchers: ['alertname=~"CellOffAir|CellNotAtAMF|SchedulerStalled|E2NodeDown|GnbRestarted|SiteLogShippingFailing|PathLatencyHigh|PathLossHigh|SiteRebooted|TunnelOnTcpFallback|TunnelFallbackNotReady|TunnelFallbackStopped"']
+      equal: [site]
+    - source_matchers: [alertname="CoreFunctionDown"]
+      target_matchers: ['alertname=~"CorePodRestarting|NoGnbAtAmf|ImsNotAnswering|CoreInternetDown"']
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alertmanager, namespace: monitoring, labels: {app: alertmanager}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: alertmanager}}
+  template:
+    metadata: {labels: {app: alertmanager}}
+    spec:
+      securityContext: {runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534}
+      containers:
+      - name: alertmanager
+        image: prom/alertmanager:v0.34.1
+        args: [--config.file=/etc/alertmanager/config/alertmanager.yml, --storage.path=/alertmanager, --cluster.listen-address=]
+        ports: [{containerPort: 9093, name: web}]
+        readinessProbe: {httpGet: {path: /-/ready, port: 9093}, initialDelaySeconds: 5}
+        resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+        volumeMounts:
+        - {name: config, mountPath: /etc/alertmanager/config}
+        - {name: token, mountPath: /etc/alertmanager/token, readOnly: true}
+        - {name: data, mountPath: /alertmanager}
+      volumes:
+      - {name: config, configMap: {name: alertmanager-config}}
+      - {name: token, secret: {secretName: netlabs5g-alert-token}}
+      - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: alertmanager, namespace: monitoring}
+spec:
+  selector: {app: alertmanager}
+  ports: [{name: web, port: 9093, targetPort: 9093}]

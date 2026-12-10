@@ -1,0 +1,24 @@
+[
+  {
+    "imsi": "001010000000101",
+    "msisdn": "100101",
+    "k": "CHANGE_ME_SIM_K",
+    "opc": "CHANGE_ME_SIM_OPC",
+    "amf": "8000",
+    "sst": 1,
+    "sd": "000001",
+    "ims": true,
+    "note": "For an isolated lab, use the public SIM_K and SIM_OPC from book/lab.env."
+  },
+  {
+    "imsi": "001010000000102",
+    "msisdn": "100102",
+    "k": "CHANGE_ME_SIM_K",
+    "opc": "CHANGE_ME_SIM_OPC",
+    "amf": "8000",
+    "sst": 1,
+    "sd": "000001",
+    "ims": true,
+    "note": "For an isolated lab, use the public SIM_K and SIM_OPC from book/lab.env."
+  }
+]

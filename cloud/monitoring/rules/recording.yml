@@ -1,0 +1,98 @@
+# netLabs!UG-5G recording rules (Prometheus). Path latency from netprobe.py histograms (site / hub / upf / smsc
+# vantage points), the per-site latency budget, and service-level series. Loaded from ConfigMap prometheus-rules.
+groups:
+- name: netlabs5g-paths
+  interval: 30s
+  rules:
+  # --- per path: median / 95th percentile / mean / loss over 5 min (phones are probed every 5 min: 15 min window)
+  - record: netlabs5g:path_rtt_ms:p50_5m
+    expr: histogram_quantile(0.5, sum by (vantage, site, segment, target, le) (rate(netlabs5g_path_rtt_ms_bucket{segment!="ue"}[5m])))
+  - record: netlabs5g:path_rtt_ms:p95_5m
+    expr: histogram_quantile(0.95, sum by (vantage, site, segment, target, le) (rate(netlabs5g_path_rtt_ms_bucket{segment!="ue"}[5m])))
+  - record: netlabs5g:path_rtt_ms:mean_5m
+    expr: |
+      sum by (vantage, site, segment, target) (rate(netlabs5g_path_rtt_ms_sum{segment!="ue"}[5m]))
+      / sum by (vantage, site, segment, target) (rate(netlabs5g_path_rtt_ms_count{segment!="ue"}[5m]))
+  - record: netlabs5g:path_loss:ratio_5m
+    expr: |
+      sum by (vantage, site, segment, target) (rate(netlabs5g_path_lost_total{segment!="ue"}[5m]))
+      / sum by (vantage, site, segment, target) (rate(netlabs5g_path_sent_total{segment!="ue"}[5m]))
+  - record: netlabs5g:path_rtt_ms:p50_5m
+    expr: histogram_quantile(0.5, sum by (vantage, site, segment, target, imsi, msisdn, le) (rate(netlabs5g_path_rtt_ms_bucket{segment="ue"}[15m])))
+    labels: {window: 15m}
+  - record: netlabs5g:path_rtt_ms:p95_5m
+    expr: histogram_quantile(0.95, sum by (vantage, site, segment, target, imsi, msisdn, le) (rate(netlabs5g_path_rtt_ms_bucket{segment="ue"}[15m])))
+    labels: {window: 15m}
+  - record: netlabs5g:path_loss:ratio_5m
+    expr: |
+      sum by (vantage, site, segment, target, imsi, msisdn) (rate(netlabs5g_path_lost_total{segment="ue"}[15m]))
+      / sum by (vantage, site, segment, target, imsi, msisdn) (rate(netlabs5g_path_sent_total{segment="ue"}[15m]))
+    labels: {window: 15m}
+
+- name: netlabs5g-latency-budget
+  interval: 30s
+  rules:
+  # Where the milliseconds of a phone's round trip go, per site (medians). Parts add up to phone <-> internet:
+  #   1 site LAN/Wi-Fi          site -> its gateway
+  #   2 internet path + WG      site -> hub tunnel address, minus part 1 (campus/ISP path; WireGuard crypto < 1 ms)
+  #   3 hub -> core node        site -> worker node LAN address, minus the tunnel
+  #   4 core node -> UPF pod    site -> UPF pod, minus the worker node (Kubernetes / Calico)
+  #   5 radio (gNB + air)       UPF -> phone, minus UPF -> that site's tunnel address (median over the site's phones)
+  #   6 UPF -> internet (N6)    UPF -> 1.1.1.1 (same for every site)
+  - record: netlabs5g:latency_budget_ms
+    expr: max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="lan"})
+    labels: {part: "1 site LAN/Wi-Fi"}
+  - record: netlabs5g:latency_budget_ms
+    expr: |
+      clamp_min(
+          max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="tunnel"})
+        - on (site) (max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="lan"})
+                     or max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="tunnel"}) * 0), 0)
+    labels: {part: "2 internet path + WireGuard"}
+  - record: netlabs5g:latency_budget_ms
+    expr: |
+      clamp_min(
+          max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="core-lan", target="worker"})
+        - on (site) max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="tunnel"}), 0)
+    labels: {part: "3 hub to core node"}
+  - record: netlabs5g:latency_budget_ms
+    expr: |
+      clamp_min(
+          max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="core-pod", target="upf"})
+        - on (site) max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="core-lan", target="worker"}), 0)
+    labels: {part: "4 core node to UPF pod"}
+  - record: netlabs5g:latency_budget_ms
+    expr: |
+      clamp_min(
+          quantile by (site) (0.5, netlabs5g:path_rtt_ms:p50_5m{vantage="upf", segment="ue"})
+        - on (site) max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="upf", segment="site"}), 0)
+    labels: {part: "5 radio (gNB + air)"}
+  - record: netlabs5g:latency_budget_ms
+    expr: |
+      max by (site) (netlabs5g:path_rtt_ms:p50_5m{vantage="site", segment="tunnel"}) * 0
+        + on () group_left () max(netlabs5g:path_rtt_ms:p50_5m{vantage="upf", segment="n6", target="1.1.1.1"})
+    labels: {part: "6 UPF to internet (N6)"}
+  - record: netlabs5g:latency_e2e_ms
+    expr: sum by (site) (netlabs5g:latency_budget_ms)
+  # the largest part per site = the bottleneck (value 1 on that part)
+  - record: netlabs5g:latency_bottleneck
+    expr: netlabs5g:latency_budget_ms == on (site) group_left () max by (site) (netlabs5g:latency_budget_ms)
+
+- name: netlabs5g-service
+  interval: 1m
+  rules:
+  # 1 = the cell is on air; 0 when the site exporter answers without a gNB, or the site is in the registry but gone
+  - record: netlabs5g:cell_up
+    expr: |
+      max by (site) (netlabs5g_gnb_up)
+      or max by (site) (netlabs5g_site_info{job="hub", kind="site"}) * 0
+  - record: netlabs5g:backhaul_up
+    expr: max by (site) (netlabs5g_backhaul_up{kind="site"})
+  - record: netlabs5g:registration_success:ratio_1h
+    expr: sum(increase(fivegs_amffunction_rm_reginitsucc[1h])) / sum(increase(fivegs_amffunction_rm_reginitreq[1h])) > 0
+  # Open5GS 2.7.5 exports pdusessioncreationreq twice (an unlabelled total AND per slice); succ only per slice
+  - record: netlabs5g:pdu_session_success:ratio_1h
+    expr: sum(increase(fivegs_smffunction_sm_pdusessioncreationsucc[1h])) / sum(increase(fivegs_smffunction_sm_pdusessioncreationreq{snssai!=""}[1h])) > 0
+  # 1 when the site's tunnel round trip met the 100 ms (p95) objective over the last 5 min
+  - record: netlabs5g:latency_slo_met
+    expr: netlabs5g:path_rtt_ms:p95_5m{vantage="site", segment="tunnel"} < bool 100

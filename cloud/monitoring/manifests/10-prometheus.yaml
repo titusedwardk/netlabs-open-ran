@@ -1,0 +1,148 @@
+# Prometheus for the netLabs!UG-5G network (namespace monitoring). Scrapes: itself, kubelet/cAdvisor, node-exporter,
+# kube-state-metrics, Open5GS NF metrics (once enabled, see ../open5gs-metrics), the WireGuard hub exporter
+# (per-site backhaul + hub-side path probes), every gNB site's exporter (targets from ConfigMap netlabs5g-sites), the
+# ops app, the SMSC, the UPF path prober, Loki and Alertmanager. Rules (ConfigMap prometheus-rules, ../rules/*.yml):
+# path latency percentiles, the per-site latency budget, service levels, and the alerts sent to Alertmanager.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: netlabs5g-prometheus}
+rules:
+- apiGroups: [""]
+  resources: [nodes, nodes/metrics, services, endpoints, pods]
+  verbs: [get, list, watch]
+- nonResourceURLs: [/metrics, /metrics/cadvisor]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: netlabs5g-prometheus}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: netlabs5g-prometheus}
+subjects: [{kind: ServiceAccount, name: prometheus, namespace: monitoring}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus-config, namespace: monitoring}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      external_labels: {network: netlabs-ug-5g}
+    rule_files: [/etc/prometheus/rules/*.yml]
+    alerting:
+      alertmanagers: [{static_configs: [{targets: ['alertmanager.monitoring.svc:9093']}]}]
+    scrape_configs:
+    - job_name: prometheus
+      static_configs: [{targets: ['localhost:9090']}]
+    - job_name: kubelet-cadvisor
+      scheme: https
+      metrics_path: /metrics/cadvisor
+      authorization: {credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token}
+      tls_config: {insecure_skip_verify: true}
+      kubernetes_sd_configs: [{role: node}]
+      relabel_configs:
+      - {source_labels: [__meta_kubernetes_node_name], target_label: node}
+      metric_relabel_configs:   # keep only what the dashboards use
+      - {source_labels: [__name__], regex: 'container_(cpu_usage_seconds_total|memory_working_set_bytes|network_(receive|transmit)_bytes_total)', action: keep}
+    - job_name: node-exporter
+      kubernetes_sd_configs: [{role: endpoints, namespaces: {names: [monitoring]}}]
+      relabel_configs:
+      - {source_labels: [__meta_kubernetes_service_name], regex: node-exporter, action: keep}
+      - {source_labels: [__meta_kubernetes_pod_node_name], target_label: node}
+    # Keep cluster-scoped metrics (empty namespace), including kube_node_status_condition.
+    - job_name: kube-state-metrics
+      static_configs: [{targets: ['kube-state-metrics.monitoring.svc:8080']}]
+      metric_relabel_configs:
+      - {source_labels: [namespace], regex: '(|open5gs|ims|monitoring|ran|ric|kube-system|metallb-system|calico-system)', action: keep}
+    - job_name: open5gs
+      kubernetes_sd_configs: [{role: endpoints, namespaces: {names: [open5gs, ims]}}]
+      relabel_configs:
+      - {source_labels: [__meta_kubernetes_endpoint_port_name], regex: 'metrics|http-metrics', action: keep}
+      - {source_labels: [__meta_kubernetes_service_name], regex: '(open5gs-|ims-)?([a-z-]+?)(-metrics)?', target_label: nf, replacement: '$2'}
+      - {source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name], regex: 'ims;ims-(.+?)(-metrics)?', target_label: nf, replacement: 'ims-$1'}
+      - {source_labels: [__meta_kubernetes_namespace], target_label: namespace}
+    - job_name: hub
+      scrape_interval: 15s
+      kubernetes_sd_configs: [{role: endpoints, namespaces: {names: [monitoring]}}]
+      relabel_configs:
+      - {source_labels: [__meta_kubernetes_service_name], regex: netlabs5g-hub-exporter, action: keep}
+    - job_name: sites
+      scrape_interval: 10s
+      scrape_timeout: 8s
+      file_sd_configs: [{files: [/etc/prometheus/sites/targets.json], refresh_interval: 1m}]
+    - job_name: ops
+      static_configs: [{targets: ['netlabs5g-ops.monitoring.svc:8080']}]
+    - job_name: e2        # uplink-slice controller telemetry (optional E2 exporter) on the controller host
+      scrape_interval: 5s
+      static_configs: [{targets: ['10.200.0.2:9111'], labels: {site: site-a}}]
+    - job_name: ric       # cloud near-RT RIC (cloud/ric/ric_exporter.py): E2 nodes per site, per-cell and per-UE RAN measurements from the monitor xApps
+      # found through the Service's endpoints: RIC scaled to 0 on purpose = no target (no MonitoringTargetDown), a crashed pod = target down
+      kubernetes_sd_configs: [{role: endpoints, namespaces: {names: [ric]}}]
+      relabel_configs:
+      - {source_labels: [__meta_kubernetes_service_name], regex: nearrt-ric-metrics, action: keep}
+      - {source_labels: [__meta_kubernetes_endpoint_port_name], regex: metrics, action: keep}   # not the pod's E2 SCTP port
+    - job_name: sms       # SMSC (cloud/sms/smsc.py): SMS events and queue by status, IMS SIP round trips, UE locations
+      static_configs: [{targets: ['ims-smsc.ims.svc.cluster.local:9200']}]
+    - job_name: ai-agent      # netlabsAI agent (cloud/ai/agent): answers by route, refusals, model time, library loaded
+      static_configs: [{targets: ['netlabs-agent.ims.svc.cluster.local:8090']}]
+    - job_name: path-prober   # UPF-side round trips: phones, sites over the user plane, N6 internet
+      kubernetes_sd_configs: [{role: endpoints, namespaces: {names: [monitoring]}}]
+      relabel_configs:
+      - {source_labels: [__meta_kubernetes_service_name], regex: netlabs5g-path-prober, action: keep}
+    - job_name: loki
+      static_configs: [{targets: ['loki.monitoring.svc:3100']}]
+      metric_relabel_configs:   # keep only ingestion health
+      - {source_labels: [__name__], regex: 'loki_(distributor_(lines|bytes)_received_total|discarded_(samples|bytes)_total|ingester_memory_streams|build_info)', action: keep}
+    - job_name: alertmanager
+      static_configs: [{targets: ['alertmanager.monitoring.svc:9093']}]
+      metric_relabel_configs:
+      - {source_labels: [__name__], regex: 'alertmanager_(alerts|notifications_total|notifications_failed_total|build_info)', action: keep}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: prometheus-data, namespace: monitoring}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 20Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, namespace: monitoring, labels: {app: prometheus}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      serviceAccountName: prometheus
+      securityContext: {runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534}
+      containers:
+      - name: prometheus
+        image: prom/prometheus:v3.15.0
+        args: [--config.file=/etc/prometheus/config/prometheus.yml, --storage.tsdb.path=/prometheus,
+               --storage.tsdb.retention.time=60d, --storage.tsdb.retention.size=18GB, --web.enable-lifecycle]
+        ports: [{containerPort: 9090, name: web}]
+        readinessProbe: {httpGet: {path: /-/ready, port: 9090}, initialDelaySeconds: 5}
+        resources: {requests: {cpu: 200m, memory: 512Mi}, limits: {memory: 3Gi}}
+        volumeMounts:
+        - {name: config, mountPath: /etc/prometheus/config}   # directory mount: ConfigMap updates reach the pod (subPath would not)
+        - {name: sites, mountPath: /etc/prometheus/sites}
+        - {name: rules, mountPath: /etc/prometheus/rules}
+        - {name: data, mountPath: /prometheus}
+      volumes:
+      - {name: config, configMap: {name: prometheus-config}}
+      - {name: sites, configMap: {name: netlabs5g-sites, optional: true, items: [{key: targets.json, path: targets.json}]}}
+      - {name: rules, configMap: {name: prometheus-rules, optional: true}}
+      - {name: data, persistentVolumeClaim: {claimName: prometheus-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: monitoring}
+spec:
+  selector: {app: prometheus}
+  ports: [{name: web, port: 9090, targetPort: 9090}]

@@ -1,0 +1,111 @@
+# Distributed-only. Full Prometheus is for dashboards/history; only this server
+# evaluates critical alerts so a primary recovery cannot send duplicate SMS.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus-light-config, namespace: monitoring}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      scrape_timeout: 5s
+      evaluation_interval: 15s
+      external_labels: {network: netlabs-ug-5g, path: light}
+    rule_files: [/etc/prometheus/rules/*.yml]
+    alerting:
+      alertmanagers: [{static_configs: [{targets: ['alertmanager.monitoring.svc:9093']}]}]
+    scrape_configs:
+    - job_name: open5gs-amf
+      static_configs: [{targets: ['open5gs-amf-metrics.open5gs.svc:9090']}]
+    - job_name: open5gs-smf
+      static_configs: [{targets: ['open5gs-smf-metrics.open5gs.svc:9090']}]
+    - job_name: open5gs-upf
+      static_configs: [{targets: ['open5gs-upf-metrics.open5gs.svc:9090']}]
+    - job_name: ims-upf
+      static_configs: [{targets: ['ims-upf-metrics.ims.svc:9090']}]
+    - job_name: ops
+      static_configs: [{targets: ['netlabs5g-ops.monitoring.svc:8080']}]
+    - job_name: sms
+      static_configs: [{targets: ['ims-smsc.ims.svc:9200']}]
+    - job_name: kube-state-metrics
+      static_configs: [{targets: ['kube-state-metrics.monitoring.svc:8080']}]
+      metric_relabel_configs:
+      - {source_labels: [namespace], regex: '(|open5gs|ims|monitoring)', action: keep}
+    - job_name: alertmanager
+      static_configs: [{targets: ['alertmanager.monitoring.svc:9093']}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus-light-rules, namespace: monitoring}
+data:
+  critical.yml: |
+    groups:
+    - name: distributed-critical
+      rules:
+      - alert: CriticalTargetDown
+        expr: up == 0
+        for: 45s
+        labels: {severity: critical}
+        annotations: {summary: 'Critical health target {{ $labels.job }} is unreachable'}
+      - alert: CriticalStateUnavailable
+        expr: netlabs5g_ops_mongo_up == 0 or netlabs5g_ops_pyhss_up == 0
+        for: 45s
+        labels: {severity: critical}
+        annotations: {summary: 'MongoDB or PyHSS is unavailable to Ops'}
+      - alert: CoreNGUnavailable
+        expr: max(gnb{job="open5gs-amf"}) == 0 or absent(gnb{job="open5gs-amf"})
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: 'AMF has no gNB association or its NG metric is missing'}
+      - alert: CriticalDeploymentUnavailable
+        expr: kube_deployment_status_replicas_available{namespace="open5gs"} < 1 or kube_deployment_status_replicas_available{namespace="ims",deployment=~"ims-.*|netlabs-smsc"} < 1 or kube_deployment_status_replicas_available{namespace="monitoring",deployment=~"netlabs5g-ops|alertmanager"} < 1
+        for: 45s
+        labels: {severity: critical}
+        annotations: {summary: 'Critical deployment {{ $labels.namespace }}/{{ $labels.deployment }} has no available replica'}
+      - alert: CriticalStatefulSetUnavailable
+        expr: kube_statefulset_status_replicas_ready{namespace="open5gs"} < 1
+        for: 45s
+        labels: {severity: critical}
+        annotations: {summary: 'Core stateful workload {{ $labels.statefulset }} is unavailable'}
+      - alert: ClusterMemberDown
+        expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+        for: 45s
+        labels: {severity: critical}
+        annotations: {summary: 'Cluster member {{ $labels.node }} is not Ready'}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus-light, namespace: monitoring, labels: {app: prometheus-light}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prometheus-light}}
+  template:
+    metadata: {labels: {app: prometheus-light}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534}
+      containers:
+      - name: prometheus-light
+        image: prom/prometheus:v3.15.0
+        args: [--config.file=/etc/prometheus/config/prometheus.yml, --storage.tsdb.path=/prometheus,
+               --storage.tsdb.retention.time=2h, --storage.tsdb.retention.size=128MB,
+               --storage.tsdb.wal-compression, --query.max-concurrency=2, --query.max-samples=100000,
+               --web.enable-lifecycle]
+        ports: [{name: web, containerPort: 9090}]
+        readinessProbe: {httpGet: {path: /-/ready, port: web}, periodSeconds: 5}
+        resources: {requests: {cpu: 100m, memory: 96Mi}, limits: {cpu: 500m, memory: 384Mi}}
+        volumeMounts:
+        - {name: config, mountPath: /etc/prometheus/config, readOnly: true}
+        - {name: rules, mountPath: /etc/prometheus/rules, readOnly: true}
+        - {name: data, mountPath: /prometheus}
+      volumes:
+      - {name: config, configMap: {name: prometheus-light-config}}
+      - {name: rules, configMap: {name: prometheus-light-rules}}
+      - {name: data, emptyDir: {sizeLimit: 256Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus-light, namespace: monitoring}
+spec:
+  selector: {app: prometheus-light}
+  ports: [{name: web, port: 9090, targetPort: web}]

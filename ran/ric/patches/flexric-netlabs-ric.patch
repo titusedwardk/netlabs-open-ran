@@ -1,0 +1,202 @@
+--- a/examples/xApp/c/monitor/xapp_gtp_mac_rlc_pdcp_moni.c
++++ b/examples/xApp/c/monitor/xapp_gtp_mac_rlc_pdcp_moni.c
+@@ -27,6 +27,7 @@
+ #include <stdlib.h>
+ #include <stdio.h>
+ #include <signal.h>
++#include <string.h>
+ #include <time.h>
+ #include <unistd.h>
+ 
+@@ -102,6 +103,23 @@
+ }
+ 
+ 
++// netLabs: the stock xApp asks for 1 ms reports and stops after XAPP_DURATION seconds.
++// XAPP_SM_INTERVAL sets the report period (the service models accept 1_ms, 2_ms, 5_ms and 10_ms) and
++// XAPP_SMS the models to subscribe to, e.g. "mac,rlc" (default: all four). XAPP_DURATION=-1 runs until stopped.
++static
++const char* sm_interval(void)
++{
++  const char* v = getenv("XAPP_SM_INTERVAL");
++  return (v != NULL && *v != '\0') ? v : "10_ms";
++}
++
++static
++bool sm_enabled(const char* name)
++{
++  const char* v = getenv("XAPP_SMS");
++  return v == NULL || *v == '\0' || strstr(v, name) != NULL;
++}
++
+ int main(int argc, char *argv[])
+ {
+   fr_args_t args = init_fr_args(argc, argv);
+@@ -118,16 +136,16 @@
+   printf("Connected E2 nodes = %d\n", nodes.len);
+ 
+   // MAC indication
+-  const char* i_0 = "1_ms";
++  const char* i_0 = sm_interval();
+   sm_ans_xapp_t* mac_handle = NULL;
+   // RLC indication
+-  const char* i_1 = "1_ms";
++  const char* i_1 = sm_interval();
+   sm_ans_xapp_t* rlc_handle = NULL;
+   // PDCP indication
+-  const char* i_2 = "1_ms";
++  const char* i_2 = sm_interval();
+   sm_ans_xapp_t* pdcp_handle = NULL;
+   // GTP indication
+-  const char* i_3 = "1_ms";
++  const char* i_3 = sm_interval();
+   sm_ans_xapp_t* gtp_handle = NULL;
+ 
+ 
+@@ -153,17 +171,25 @@
+       // sm_ans_xapp_t const a = control_sm_xapp_api(&nodes.n[i].id, 142, &wr);
+       // assert(a.success == true);
+ 
+-      mac_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 142, (void*)i_0, sm_cb_mac);
+-      assert(mac_handle[i].success == true);
+-
+-      rlc_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 143, (void*)i_1, sm_cb_rlc);
+-      assert(rlc_handle[i].success == true);
+-
+-      pdcp_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 144, (void*)i_2, sm_cb_pdcp);
+-      assert(pdcp_handle[i].success == true);
+-
+-      gtp_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 148, (void*)i_3, sm_cb_gtp);
+-      assert(gtp_handle[i].success == true);
++      if(sm_enabled("mac")){
++        mac_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 142, (void*)i_0, sm_cb_mac);
++        assert(mac_handle[i].success == true);
++      }
++
++      if(sm_enabled("rlc")){
++        rlc_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 143, (void*)i_1, sm_cb_rlc);
++        assert(rlc_handle[i].success == true);
++      }
++
++      if(sm_enabled("pdcp")){
++        pdcp_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 144, (void*)i_2, sm_cb_pdcp);
++        assert(pdcp_handle[i].success == true);
++      }
++
++      if(sm_enabled("gtp")){
++        gtp_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 148, (void*)i_3, sm_cb_gtp);
++        assert(gtp_handle[i].success == true);
++      }
+ 
+     } else if(n->id.type ==  ngran_gNB_CU || n->id.type ==  ngran_gNB_CUUP){
+       pdcp_handle[i] = report_sm_xapp_api(&nodes.n[i].id, 144, (void*)i_2, sm_cb_pdcp);
+--- a/examples/xApp/c/monitor/xapp_kpm_moni.c
++++ b/examples/xApp/c/monitor/xapp_kpm_moni.c
+@@ -77,14 +77,19 @@
+ static
+ void init_kpm_meas_unit_hash_table(void)
+ {
+-  FILE *fp = fopen(KPM_MEAS_LIST, "r");
++  // netLabs: the compiled-in path points into the build tree; the cluster build runs from another directory.
++  // The table is initialised before the file is opened so a missing list only costs the unit names.
++  assoc_ht_open_init(&ht, sizeof(char*), cmp_str, free_str, hash_func);
++  const char* meas_list = getenv("KPM_MEAS_LIST");
++  if (meas_list == NULL || *meas_list == '\0')
++    meas_list = KPM_MEAS_LIST;
++  FILE *fp = fopen(meas_list, "r");
+   if (!fp) {
+-    printf("Cannot open the file \"%s\".\n", KPM_MEAS_LIST);
++    printf("Cannot open the file \"%s\".\n", meas_list);
+     perror("Error");
+     return;
+   }
+ 
+-  assoc_ht_open_init(&ht, sizeof(char*), cmp_str, free_str, hash_func);
+   char line[128];
+   while (fgets(line, sizeof(line), fp)) {
+     char *col1, *col2;
+--- a/src/ric/not_handler_ric.c
++++ b/src/ric/not_handler_ric.c
+@@ -2,6 +2,7 @@
+ 
+ #include <assert.h>
+ #include <stdbool.h>
++#include <stdio.h>
+ 
+ #include "e2_node.h"
+ 
+@@ -44,6 +45,9 @@
+   // seq_erase_free(&ric->conn_e2_nodes, it, it_next, free_e2_node_void);
+   // Therefore, this nasty solution adopted
+   e2_node_t *n = (e2_node_t *)it;
++  // netLabs: the cloud exporter follows this line to know when a cell has left the RIC
++  printf("[E2AP]: E2 node disconnected Node ID %d\n", id->nb_id.nb_id);
++  fflush(stdout);
+   free_e2_node(n);
+ 
+   void* it_next = seq_next(&ric->conn_e2_nodes, it);
+--- a/src/xApp/db/db.c
++++ b/src/xApp/db/db.c
+@@ -161,6 +161,52 @@
+   close_db_gen(db->handler);  
+ }
+ 
++// netLabs: the MAC, RLC, PDCP and GTP models report every 1 to 10 ms, which would write 100 rows per second and UE.
++// Keep one report per node and model every XAPP_DB_PERIOD_MS (default 1000; 0 keeps all). The xApp callbacks still
++// see every indication, and KPM (once a second already) is never thinned.
++static
++bool db_skip(global_e2_node_id_t const* id, sm_ag_if_rd_t const* rd)
++{
++  enum { SLOTS = 64 };
++  static pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
++  static struct { uint32_t nb_id; int type; int64_t t_us; } last[SLOTS];
++  static int64_t period_us = -1;
++
++  int const type = (int)rd->ind.type;
++  if(type != MAC_STATS_V0 && type != RLC_STATS_V0 && type != PDCP_STATS_V0 && type != GTP_STATS_V0)
++    return false;
++
++  bool skip = false;
++  pthread_mutex_lock(&mtx);
++  if(period_us < 0){
++    const char* e = getenv("XAPP_DB_PERIOD_MS");
++    period_us = (e != NULL && *e != '\0') ? (int64_t)atoll(e) * 1000 : 1000000;
++  }
++  if(period_us > 0){
++    int64_t const now = time_now_us();
++    int found = -1;
++    int unused = -1;
++    for(int i = 0; i < SLOTS; ++i){
++      if(last[i].t_us == 0){
++        if(unused < 0) unused = i;
++      } else if(last[i].nb_id == (uint32_t)id->nb_id.nb_id && last[i].type == type){
++        found = i;
++        break;
++      }
++    }
++    if(found >= 0){
++      skip = now - last[found].t_us < period_us;
++      if(!skip) last[found].t_us = now;
++    } else if(unused >= 0){
++      last[unused].nb_id = (uint32_t)id->nb_id.nb_id;
++      last[unused].type = type;
++      last[unused].t_us = now;
++    }
++  }
++  pthread_mutex_unlock(&mtx);
++  return skip;
++}
++
+ void write_db_xapp(db_xapp_t* db, global_e2_node_id_t const* id, sm_ag_if_rd_t const* rd)
+ {
+   assert(db != NULL);
+@@ -168,6 +214,9 @@
+   assert(id != NULL);
+   assert(rd->type == INDICATION_MSG_AGENT_IF_ANS_V0);
+ 
++  if(db_skip(id, rd))
++    return;
++
+   e2_node_ag_if_t d = { .rd = cp_sm_ag_if_rd(rd) ,
+                         .id = cp_global_e2_node_id(id) };
+ 

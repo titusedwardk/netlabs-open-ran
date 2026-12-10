@@ -1,0 +1,37 @@
+# image	digest-ref	purpose	save
+docker.io/bitnamilegacy/mongodb:4.4.1	docker.io/bitnamilegacy/mongodb@sha256:4fe2bd7b4036dc1480d303b55b0f71b6755acb6d8d591cb72c65c15aea29aeaf	MongoDB 4.4.1 (subscriber DB)	yes
+docker.io/calico/cni:v3.28.0	docker.io/calico/cni@sha256:cef0c907b8f4cadc63701d371e6f24d325795bcf0be84d6a517e33000ff35f70	Calico CNI	yes
+docker.io/calico/csi:v3.28.0	docker.io/calico/csi@sha256:6590b3466d5bfeb26e0337b85bdd25ff5361e6373e5e5a72fab5212a65c62247	Calico CNI	yes
+docker.io/calico/kube-controllers:v3.28.0	docker.io/calico/kube-controllers@sha256:8f04e4772a2b3fa752bc7fb98cc89c7fa0ab88a341115ee8c5b6faa4180053fd	Calico CNI	yes
+docker.io/calico/node-driver-registrar:v3.28.0	docker.io/calico/node-driver-registrar@sha256:25a00aca99eb67ca8fc6fda2888bdce0f8bb6704d71433f3daba52e72061a785	Calico CNI	yes
+docker.io/calico/node:v3.28.0	docker.io/calico/node@sha256:385bf6391fea031649b8575799248762a2caece86e6e3f33ffee19c0c096e6a8	Calico CNI	yes
+docker.io/calico/pod2daemon-flexvol:v3.28.0	docker.io/calico/pod2daemon-flexvol@sha256:2054fc9485e11bdde7ec8e22bca88bbf3a0f777f6c17509045a427294aa0a54b	Calico CNI	yes
+docker.io/calico/typha:v3.28.0	docker.io/calico/typha@sha256:77677c3b2614923988960151008ffc876582c722199e4b0a9a084a70b6539637	Calico CNI	yes
+docker.io/gradiant/open5gs-dbctl:0.10.3	docker.io/gradiant/open5gs-dbctl@sha256:332031245fceb7714e295c235faf974dcb7ab5538bcbb51600bd219088602197	subscriber populate job	yes
+docker.io/gradiant/open5gs-webui:2.7.5	docker.io/gradiant/open5gs-webui@sha256:fbd10c017541903ef6d41da97c9114a8457f21aa87ba5a2a494b9133f6facbf9	Open5GS WebUI	yes
+docker.io/gradiant/open5gs:2.7.5	docker.io/gradiant/open5gs@sha256:75277742fc8a4a82cb406a9ea38e05d2c5ff8f6af1cdc756ed2f37fc74f02629	Open5GS 2.7.5 NFs + both UPFs (open5gs, ims)	yes
+docker.io/gradiant/ueransim:3.2.6	docker.io/gradiant/ueransim@sha256:015b30d5fa0f9fa847cfa254ba48a336195c2a77a25122cea71114d8b09265ab	UERANSIM 3.2.6 (ns ran)	yes
+docker.io/grafana/grafana:13.2.3	docker.io/grafana/grafana@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572	Grafana (monitoring)	yes
+docker.io/library/python:3.12-slim	docker.io/library/python@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f	hub exporter + ops app runtime (monitoring)	yes
+docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine	docker.io/nginxinc/nginx-unprivileged@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e	public website nginx (netlabs5g-public)	yes
+docker.io/networkstatic/iperf3:latest	docker.io/networkstatic/iperf3@sha256:25bce1d02f5e1c0acb4a4376815b87059ad730cd9a1c18ce8a9cb9babd7ad05f	iperf3 server (ns ran)	yes
+docker.io/prom/node-exporter:v1.12.1	docker.io/prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0	node-exporter (monitoring)	yes
+docker.io/prom/prometheus:v3.15.0	docker.io/prom/prometheus@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e	Prometheus (monitoring)	yes
+docker.io/rancher/local-path-provisioner:v0.0.28	docker.io/rancher/local-path-provisioner@sha256:f77fa34dd9d000daf6fd6029bf05de6b351b4fe4287cbc0ad2abb11a91df2ced	default StorageClass	yes
+ghcr.io/herlesupreeth/docker_dns:master	ghcr.io/herlesupreeth/docker_dns@sha256:61d5cd8c31c066f12a9f2efe9800aec6ce00ad62be4550008a8e283e40bd536d	IMS DNS (bind9)	yes
+ghcr.io/herlesupreeth/docker_kamailio:master	ghcr.io/herlesupreeth/docker_kamailio@sha256:efc9df818c239d28cd61a822d62ce0201b6ca3047f6fa653233bfa84498510de	P/I/S-CSCF	yes
+ghcr.io/herlesupreeth/docker_mysql:master	ghcr.io/herlesupreeth/docker_mysql@sha256:a03ac89dbc7de0b0d75e5600ae6542ad9abb620a3c71848ba715a0a5926f81fc	IMS MySQL	yes
+ghcr.io/herlesupreeth/docker_pyhss:master	ghcr.io/herlesupreeth/docker_pyhss@sha256:67876ced93002181933d706cb047ffee9f855f3f61a43b184a01981987853a82	PyHSS	yes
+ghcr.io/herlesupreeth/docker_rtpengine:master	ghcr.io/herlesupreeth/docker_rtpengine@sha256:99b7000aae4e4077eda95bf9346671e5f62496214644fbe3cbb7e470c6c91287	RTPEngine	yes
+quay.io/metallb/controller:v0.14.8	quay.io/metallb/controller@sha256:93b83b39d06bbcb0aedc0eb750c9e43e3c46dc08a6f88400ed96105224d784ec	MetalLB	yes
+quay.io/metallb/speaker:v0.14.8	quay.io/metallb/speaker@sha256:fd86bfc502601d6525739d411a0045e7085a4008a732be7e271c851800952142	MetalLB	yes
+quay.io/tigera/operator:v1.34.0	quay.io/tigera/operator@sha256:479ddc7ff9ab095058b96f6710bbf070abada86332e267d6e5dcc1df36ba2cc5	Calico operator	yes
+registry-1.docker.io/bitnami/mongodb:latest	registry-1.docker.io/bitnami/mongodb@sha256:127db7f492afa5f6952f954d50da536a378784d689ac23d80b359811909596ae	MongoDB chart helper image	yes
+registry.k8s.io/coredns/coredns:v1.11.3	registry.k8s.io/coredns/coredns@sha256:9caabbf6238b189a65d0d6e6ac138de60d6a1c419e5a341fbbb7c78382559c6e	CoreDNS (kubeadm)	no (kubeadm pulls by version)
+registry.k8s.io/etcd:3.5.15-0	registry.k8s.io/etcd@sha256:a6dc63e6e8cfa0307d7851762fa6b629afb18f28d8aa3fab5a6e91b4af60026a	Kubernetes control plane (kubeadm)	no (kubeadm pulls by version)
+registry.k8s.io/kube-apiserver:v1.30.14	registry.k8s.io/kube-apiserver@sha256:be079fe85d6b6804b89ab4fdd6a35cd56341e99ea809881cfe37962f440dc1be	Kubernetes control plane (kubeadm)	no (kubeadm pulls by version)
+registry.k8s.io/kube-controller-manager:v1.30.14	registry.k8s.io/kube-controller-manager@sha256:eba41d76b6af10af941147e2b449c6d68eaa42c1fd0fc8f0ab8ec2ff0ab84964	Kubernetes control plane (kubeadm)	no (kubeadm pulls by version)
+registry.k8s.io/kube-proxy:v1.30.14	registry.k8s.io/kube-proxy@sha256:ac095b8ab9589fcd394702da0809fb3fa844beb04fe909e8df59dc141ef8b63b	Kubernetes control plane (kubeadm)	no (kubeadm pulls by version)
+registry.k8s.io/kube-scheduler:v1.30.14	registry.k8s.io/kube-scheduler@sha256:74a5cf9cfa9fcc2246f68c650f1f5c7add20da2145f13800fd97ba1d69fc06c8	Kubernetes control plane (kubeadm)	no (kubeadm pulls by version)
+registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.13.0	registry.k8s.io/kube-state-metrics/kube-state-metrics@sha256:639a1e2da549210adddc0391ff91e270e83f7873014aec53258462812f741e6f	kube-state-metrics (monitoring)	yes
+# kubeadm v1.30.14 sandbox: registry.k8s.io/pause:3.9. Digest missing from this historical lock; operator must resolve/review before offline mirroring. node-prep pins this tag.

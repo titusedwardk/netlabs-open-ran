@@ -1,0 +1,74 @@
+# promtool test rules host_cpu_test.yml — exporter instance differs from kubelet instance; join through nodename.
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+- interval: 1m
+  input_series:
+  - {series: 'node_uname_info{job="node-exporter",instance="10.10.0.12:9100",nodename="worker",node="worker"}', values: '1x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="0",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="1",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="2",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="3",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="4",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="5",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="6",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="7",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",node="worker",cpu="8",mode="idle"}', values: '0+60x45'}
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet-cadvisor",instance="10.10.0.12:10250",node="worker",container="ollama"}', values: '0+60x45'}
+  # Empty/pause series must not explain host load.
+  - {series: 'container_cpu_usage_seconds_total{node="worker",container=""}', values: '0+480x45'}
+  - {series: 'container_cpu_usage_seconds_total{node="worker",container="POD"}', values: '0+480x45'}
+  alert_rule_test:
+  - {eval_time: 30m, alertname: CoreNodeCpuOutsideKubernetes, exp_alerts: []}
+  - eval_time: 36m
+    alertname: CoreNodeCpuOutsideKubernetes
+    exp_alerts:
+    - exp_labels: {severity: critical, node: worker}
+      exp_annotations:
+        summary: "core node worker uses over 3 CPU cores outside Kubernetes for 30 min (unexpected host workload; run node-audit.sh)"
+- interval: 1m
+  input_series:
+  - {series: 'node_uname_info{job="node-exporter",instance="10.10.0.12:9100",nodename="worker"}', values: '1x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="0",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="1",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="2",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="3",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="4",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="5",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="6",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.10.0.12:9100",cpu="7",mode="user"}', values: '0+60x45'}
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet-cadvisor",instance="10.10.0.12:10250",node="worker",container="ollama"}', values: '0+420x45'}
+  alert_rule_test:
+  - {eval_time: 40m, alertname: CoreNodeCpuOutsideKubernetes, exp_alerts: []}
+
+# A 24-core remote node fully busy inside containers must not look like an unexpected host workload.
+- interval: 1m
+  input_series:
+  - {series: 'node_uname_info{job="node-exporter",instance="10.200.0.100:9100",nodename="dell-worker",node="dell-worker"}', values: '1x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="0",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="1",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="2",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="3",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="4",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="5",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="6",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="7",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="8",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="9",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="10",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="11",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="12",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="13",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="14",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="15",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="16",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="17",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="18",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="19",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="20",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="21",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="22",mode="user"}', values: '0+60x45'}
+  - {series: 'node_cpu_seconds_total{job="node-exporter",instance="10.200.0.100:9100",node="dell-worker",cpu="23",mode="user"}', values: '0+60x45'}
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet-cadvisor",instance="10.200.0.100:10250",node="dell-worker",container="ollama"}', values: '0+1440x45'}
+  alert_rule_test:
+  - {eval_time: 40m, alertname: CoreNodeCpuOutsideKubernetes, exp_alerts: []}

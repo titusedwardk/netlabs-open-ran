@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 1086" role="img" aria-labelledby="title desc">
+<title id="title">The core server as Kubernetes runs it: namespaces, pods and the addresses that reach them</title>
+<desc id="desc">The core server core1 is the only Kubernetes node. Namespace open5gs holds fourteen core pods; ims holds the voice and SMS pods; ric holds one near-RT RIC pod with four containers; monitoring holds the measurement, log and alarm pods; kube-system, calico-system, metallb-system and local-path-storage hold Kubernetes itself. The gNB on the RAN host is not in Kubernetes. It reaches the AMF, the two UPFs and the RIC through fixed MetalLB LAN addresses 10.10.0.241, .242, .243 and .247. Your workstation reaches Grafana, Prometheus, Ops and Loki at .244, .249, .245 and .246 and the Kubernetes API at 10.10.0.11 port 6443. The backup mirror in namespace ims has .248. A legend explains pod addresses, Service names, headless Services and LoadBalancer addresses.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+<rect width="1000" height="1086" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="13" fill="#172b3a">
+<text x="20" y="32" font-size="17" font-weight="bold">The core server as Kubernetes runs it: namespaces, pods and the addresses that reach them</text>
+<text x="20" y="54" font-size="12.5">Single-server build, lab.env defaults. Each rounded chip is one pod; real pod names add a random suffix, such as open5gs-amf-5c9d7b-x2k4q.</text>
+<rect x="420" y="70" width="560" height="878" rx="6" fill="#ffffff" stroke="#172b3a" stroke-width="2"/>
+<text x="432" y="94" font-size="14" font-weight="bold">core1 · $CORE_NODE_IP 10.10.0.11 · the only Kubernetes node</text>
+<rect x="432" y="108" width="536" height="222" rx="6" fill="#e8f2f8" stroke="#0a709f" stroke-width="1.5"/>
+<text x="444" y="129" font-size="14" font-weight="bold" fill="#0a709f">open5gs</text>
+<text x="521" y="129">5G core: 14 pods</text>
+<rect x="444" y="140" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="160" font-size="12.5" text-anchor="middle">amf</text>
+<rect x="548" y="140" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="596.0" y="160" font-size="12.5" text-anchor="middle">nrf</text>
+<rect x="652" y="140" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="700.0" y="160" font-size="12.5" text-anchor="middle">scp</text>
+<rect x="756" y="140" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="160" font-size="12.5" text-anchor="middle">ausf</text>
+<rect x="860" y="140" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="908.0" y="160" font-size="12.5" text-anchor="middle">udm</text>
+<rect x="444" y="178" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="198" font-size="12.5" text-anchor="middle">upf</text>
+<rect x="548" y="178" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="596.0" y="198" font-size="12.5" text-anchor="middle">smf</text>
+<rect x="652" y="178" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="700.0" y="198" font-size="12.5" text-anchor="middle">udr</text>
+<rect x="756" y="178" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="198" font-size="12.5" text-anchor="middle">pcf</text>
+<rect x="860" y="178" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="908.0" y="198" font-size="12.5" text-anchor="middle">nssf</text>
+<rect x="444" y="216" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="492.0" y="236" font-size="12.5" text-anchor="middle">bsf</text>
+<rect x="548" y="216" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="596.0" y="236" font-size="12.5" text-anchor="middle">sepp</text>
+<rect x="652" y="216" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="700.0" y="236" font-size="12.5" text-anchor="middle">mongodb</text>
+<rect x="756" y="216" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="236" font-size="12.5" text-anchor="middle">webui</text>
+<text x="444" y="270" font-size="12">Functions find each other by name: open5gs-nrf-sbi:7777, open5gs-scp-sbi:7777.</text>
+<text x="444" y="288" font-size="12">UDR and PCF use open5gs-mongodb:27017. SMF finds the UPF through</text>
+<text x="444" y="306" font-size="12">open5gs-upf-pfcp, a headless Service (see the legend). Pod names start open5gs-.</text>
+<rect x="432" y="342" width="536" height="168" rx="6" fill="#f4ecfa" stroke="#7a3ba5" stroke-width="1.5"/>
+<text x="444" y="363" font-size="14" font-weight="bold" fill="#7a3ba5">ims</text>
+<text x="485" y="363">voice and SMS, added later</text>
+<rect x="444" y="374" width="304" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="596.0" y="394" font-size="12.5" text-anchor="middle">ims-core: upf · pcscf · rtpengine</text>
+<rect x="756" y="374" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="394" font-size="12.5" text-anchor="middle">ims-icscf</text>
+<rect x="860" y="374" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="908.0" y="394" font-size="12.5" text-anchor="middle">ims-scscf</text>
+<rect x="444" y="412" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="432" font-size="12.5" text-anchor="middle">backup-mirror</text>
+<rect x="548" y="412" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="596.0" y="432" font-size="12.5" text-anchor="middle">ims-pyhss</text>
+<rect x="652" y="412" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="700.0" y="432" font-size="12.5" text-anchor="middle">ims-mysql</text>
+<rect x="756" y="412" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="432" font-size="12.5" text-anchor="middle">ims-dns</text>
+<rect x="860" y="412" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="908.0" y="432" font-size="12.5" text-anchor="middle">netlabs-smsc</text>
+<text x="444" y="462" font-size="12">ims-core: one pod, three containers, one shared network. The UPF holds 10.46.0.1,</text>
+<text x="444" y="480" font-size="12">so the P-CSCF and media relay listen there too. ims-dns is fixed at 10.96.53.53.</text>
+<text x="444" y="498" font-size="12">netlabs5g-backup-mirror serves the nightly encrypted backups of both databases.</text>
+<rect x="432" y="522" width="536" height="76" rx="6" fill="#eaf5ea" stroke="#2e7d32" stroke-width="1.5"/>
+<text x="444" y="543" font-size="14" font-weight="bold" fill="#2e7d32">ric</text>
+<text x="485" y="543">near-RT RIC, added later</text>
+<rect x="444" y="554" width="408" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="648.0" y="574" font-size="12.5" text-anchor="middle">nearrt-ric: ric · xapp-kpm · xapp-ran · exporter</text>
+<rect x="432" y="610" width="536" height="188" rx="6" fill="#fff8e1" stroke="#8a6d00" stroke-width="1.5"/>
+<text x="444" y="631" font-size="14" font-weight="bold" fill="#8a6d00">monitoring</text>
+<text x="548" y="631">measurements, logs, alarms; added later</text>
+<rect x="444" y="642" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="662" font-size="12.5" text-anchor="middle">grafana</text>
+<rect x="548" y="642" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="596.0" y="662" font-size="12.5" text-anchor="middle">alloy</text>
+<rect x="652" y="642" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="700.0" y="662" font-size="12.5" text-anchor="middle">alertmanager</text>
+<rect x="756" y="642" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="662" font-size="12.5" text-anchor="middle">node-exporter</text>
+<rect x="860" y="642" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="908.0" y="662" font-size="12.5" text-anchor="middle">hub-exporter</text>
+<rect x="444" y="680" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="700" font-size="12.5" text-anchor="middle">prometheus</text>
+<rect x="548" y="680" width="200" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="648.0" y="700" font-size="12.5" text-anchor="middle">kube-state-metrics</text>
+<rect x="756" y="680" width="96" height="30" rx="14" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="804.0" y="700" font-size="12.5" text-anchor="middle">path-prober</text>
+<rect x="444" y="718" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="738" font-size="12.5" text-anchor="middle">netlabs5g-ops</text>
+<rect x="444" y="756" width="96" height="30" rx="14" fill="#fdebd3" stroke="#b5651d" stroke-width="2.5"/>
+<text x="492.0" y="776" font-size="12.5" text-anchor="middle">loki</text>
+<text x="556" y="738" font-size="12" font-style="italic">hub-exporter and path-prober are named netlabs5g-…</text>
+<text x="556" y="776" font-size="12" font-style="italic">node-exporter runs one copy on every node</text>
+<rect x="432" y="810" width="536" height="126" rx="6" fill="#f3f5f7" stroke="#6b7a86" stroke-width="1.5"/>
+<text x="444" y="831" font-size="14" font-weight="bold" fill="#3d4a55">Kubernetes itself, installed with the cluster</text>
+<rect x="444" y="840" width="123" height="88" rx="4" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="451" y="856" font-size="11.5" font-weight="bold">kube-system</text>
+<text x="451" y="873" font-size="11.5">kube-apiserver</text>
+<text x="451" y="888" font-size="11.5">etcd · scheduler</text>
+<text x="451" y="903" font-size="11.5">controller-manager</text>
+<text x="451" y="918" font-size="11.5">kube-proxy · coredns</text>
+<rect x="575" y="840" width="123" height="88" rx="4" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="582" y="856" font-size="11.5" font-weight="bold">calico-system</text>
+<text x="582" y="873" font-size="11.5">calico-node · typha</text>
+<text x="582" y="888" font-size="11.5">kube-controllers</text>
+<text x="582" y="903" font-size="11.5">gives pods addresses</text>
+<text x="582" y="918" font-size="11.5">in 10.244.0.0/16</text>
+<rect x="706" y="840" width="123" height="88" rx="4" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="713" y="856" font-size="11.5" font-weight="bold">metallb-system</text>
+<text x="713" y="873" font-size="11.5">controller</text>
+<text x="713" y="888" font-size="11.5">speaker</text>
+<text x="713" y="903" font-size="11.5">owns the LAN pool</text>
+<text x="713" y="918" font-size="11.5">10.10.0.240–250</text>
+<rect x="837" y="840" width="123" height="88" rx="4" fill="#ffffff" stroke="#6b7a86" stroke-width="1"/>
+<text x="844" y="856" font-size="11.5" font-weight="bold">local-path-storage</text>
+<text x="844" y="873" font-size="11.5">provisioner</text>
+<text x="844" y="888" font-size="11.5">disk on core1 for</text>
+<text x="844" y="903" font-size="11.5">databases, metrics</text>
+<text x="844" y="918" font-size="11.5">and logs</text>
+<text x="215" y="125" font-size="12.5" font-weight="bold">Fixed LAN addresses</text>
+<rect x="215" y="138" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="152" font-size="12" font-weight="bold">10.10.0.241</text>
+<text x="224" y="166" font-size="11.5">AMF · N2 · SCTP 38412</text>
+<path d="M400 155H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="176" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="190" font-size="12" font-weight="bold">10.10.0.242</text>
+<text x="224" y="204" font-size="11.5">UPF · N3 · UDP 2152</text>
+<path d="M400 193H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="372" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="386" font-size="12" font-weight="bold">10.10.0.243</text>
+<text x="224" y="400" font-size="11.5">IMS UPF · N3 · UDP 2152</text>
+<path d="M400 389H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="410" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="424" font-size="12" font-weight="bold">10.10.0.248</text>
+<text x="224" y="438" font-size="11.5">Backup mirror · TCP 8088</text>
+<path d="M400 427H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="552" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="566" font-size="12" font-weight="bold">10.10.0.247</text>
+<text x="224" y="580" font-size="11.5">RIC · E2 · SCTP 36421</text>
+<path d="M400 569H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="640" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="654" font-size="12" font-weight="bold">10.10.0.244</text>
+<text x="224" y="668" font-size="11.5">Grafana · TCP 3000</text>
+<path d="M400 657H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="678" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="692" font-size="12" font-weight="bold">10.10.0.249</text>
+<text x="224" y="706" font-size="11.5">Prometheus · TCP 9090</text>
+<path d="M400 695H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="716" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="730" font-size="12" font-weight="bold">10.10.0.245</text>
+<text x="224" y="744" font-size="11.5">Ops web · TCP 80</text>
+<path d="M400 733H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="754" width="185" height="34" rx="4" fill="#fdebd3" stroke="#b5651d" stroke-width="1.5"/>
+<text x="224" y="768" font-size="12" font-weight="bold">10.10.0.246</text>
+<text x="224" y="782" font-size="11.5">Loki · TCP 3100</text>
+<path d="M400 771H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="215" y="867" width="185" height="34" rx="4" fill="#e9eef2" stroke="#172b3a" stroke-width="1.5"/>
+<text x="224" y="881" font-size="12" font-weight="bold">10.10.0.11 (core1 itself)</text>
+<text x="224" y="895" font-size="11.5">Kubernetes API · TCP 6443</text>
+<path d="M400 884H442" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="20" y="120" width="172" height="480" rx="6" fill="#e9eef2" stroke="#172b3a" stroke-width="2"/>
+<text x="32" y="146" font-size="14" font-weight="bold">ran1 · 10.10.0.50</text>
+<text x="32" y="172" font-weight="bold">nr-softmodem</text>
+<text x="32" y="192" font-size="12.5">the gNB: CU, DU and</text>
+<text x="32" y="210" font-size="12.5">RU software</text>
+<text x="32" y="260" font-size="12.5">Not in Kubernetes. It</text>
+<text x="32" y="278" font-size="12.5">needs dedicated CPU</text>
+<text x="32" y="296" font-size="12.5">cores and direct</text>
+<text x="32" y="314" font-size="12.5">access to the USB SDR.</text>
+<text x="32" y="520" font-size="12.5">Its E2 agent is linked</text>
+<text x="32" y="538" font-size="12.5">into the same process.</text>
+<path d="M192 155H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 193H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 389H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 569H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="20" y="626" width="172" height="286" rx="6" fill="#e9eef2" stroke="#172b3a" stroke-width="2"/>
+<text x="32" y="652" font-size="14" font-weight="bold">Your workstation</text>
+<text x="32" y="672" font-size="12.5">10.10.0.100</text>
+<text x="32" y="712" font-size="12.5">browser: dashboards,</text>
+<text x="32" y="730" font-size="12.5">metrics, Ops pages</text>
+<text x="32" y="748" font-size="12.5">and logs</text>
+<text x="32" y="846" font-size="12.5">kubectl: the API on</text>
+<text x="32" y="864" font-size="12.5">the core server</text>
+<path d="M192 657H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 695H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 733H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 771H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M192 884H213" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="20" y="976" font-size="14" font-weight="bold">Four kinds of address</text>
+<text x="20" y="1000" font-size="12.5" font-weight="bold">Pod address, 10.244.x.x.</text>
+<text x="20" y="1018" font-size="12">New every time the pod is recreated. Never write it into a config file.</text>
+<text x="505" y="1000" font-size="12.5" font-weight="bold">Service name and ClusterIP, 10.96.x.x.</text>
+<text x="505" y="1018" font-size="12">Stable. kube-proxy forwards it to whichever pod is current.</text>
+<text x="20" y="1046" font-size="12.5" font-weight="bold">Headless Service (no ClusterIP).</text>
+<text x="20" y="1064" font-size="12">The name returns the pod address itself; used for PFCP, SIP, Diameter.</text>
+<text x="505" y="1046" font-size="12.5" font-weight="bold">LoadBalancer, from MetalLB (orange).</text>
+<text x="505" y="1064" font-size="12">A fixed LAN address that machines outside the cluster can use.</text>
+</g></svg>

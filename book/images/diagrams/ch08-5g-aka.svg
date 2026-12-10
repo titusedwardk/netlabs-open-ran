@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 740" role="img" aria-labelledby="title desc">
+<title id="title">5G AKA decisions and secret boundaries</title><desc id="desc">Registration carries SUCI to the core. The UE asks the USIM to authenticate RAND and AUTN, returns the derived 5G response, then establishes NAS security. A verified AUTS identifies a freshness failure.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0a709f"/></marker></defs>
+<rect width="1000" height="740" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#17212b">
+<text x="30" y="30" font-size="20">5G-AKA: K stays in the USIM and the home authentication system</text>
+<g fill="#e7f1f6" stroke="#0a709f"><rect x="35" y="50" width="190" height="66" rx="5"/><rect x="275" y="50" width="190" height="66" rx="5"/><rect x="510" y="50" width="165" height="66" rx="5"/><rect x="725" y="50" width="245" height="66" rx="5"/></g>
+<text x="130" y="78" text-anchor="middle">USIM on UICC</text><text x="130" y="101" text-anchor="middle">K / OPc / SQN</text><text x="370" y="78" text-anchor="middle">UE equipment</text><text x="370" y="101" text-anchor="middle">Phone or OAI UE</text><text x="592" y="78" text-anchor="middle">gNB</text><text x="592" y="101" text-anchor="middle">NAS relay</text><text x="848" y="78" text-anchor="middle">AMF / AUSF / UDM</text><text x="848" y="101" text-anchor="middle">N2: 10.10.0.241:38412</text>
+<g stroke="#17212b" stroke-dasharray="5 5"><path d="M130 116V640M370 116V640M592 116V640M848 116V640"/></g>
+<g fill="none" stroke="#0a709f" stroke-width="2" marker-end="url(#arrow)"><path d="M370 165H848"/><path d="M848 225H370"/><path d="M370 285H130"/><path d="M130 385H370"/><path d="M370 435H848"/><path d="M848 505H370"/><path d="M370 565H848"/></g>
+<text paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" x="415" y="150">1. Registration / SUCI — NAS via gNB, N2 SCTP</text>
+<text paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" x="405" y="210">2. Authentication Request: RAND + AUTN</text>
+<text x="145" y="270">3. AUTHENTICATE APDU</text>
+<rect x="30" y="296" width="300" height="43" fill="#e7f1f6"/><text x="43" y="316" font-size="14">Verify MAC-A, then SQN freshness</text><text x="43" y="334" font-size="14">No successful AKA if either fails</text>
+<text paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" x="145" y="372">4. RES / CK / IK, or authenticated AUTS</text>
+<text paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" x="403" y="419">5. RES* — serving/home response checks</text>
+<text paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" x="405" y="489">6. NAS Security Mode Command</text><text paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" x="405" y="550">Security Mode Complete → registration continues</text>
+<rect x="30" y="655" width="940" height="65" rx="5" fill="#e7f1f6"/><text x="45" y="679">Valid AUTS MAC-S + known RAND + candidate K/OPc → key agreement evidence; SQN needs resync.</text><text x="45" y="703">Studio's local AKA test checks a USIM vector. It does not execute the complete 5G core exchange.</text>
+</g><g fill="#0a709f"><path d="M848 165L840 161L840 169Z"/><path d="M370 225L378 221L378 229Z"/><path d="M130 285L138 281L138 289Z"/><path d="M370 385L362 381L362 389Z"/><path d="M848 435L840 431L840 439Z"/><path d="M370 505L378 501L378 509Z"/><path d="M848 565L840 561L840 569Z"/></g></svg>

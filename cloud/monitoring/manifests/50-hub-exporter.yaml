@@ -1,0 +1,44 @@
+# Per-site backhaul metrics read at the WireGuard hub (control-plane node): bytes per site peer, handshake age,
+# RTT/loss by ICMP (netprobe.py), hub-side path probes (worker node, core pods, internet) and the capacity-test server
+# for the sites (TCP 10.200.0.1:9588). Runs the HOST's own `wg` through nsenter, so it needs hostPID + privileged
+# (read-only use of `wg show wg0 dump`). Script: ConfigMap netlabs5g-hub-exporter (../hub-exporter/ + ran/site/netprobe.py).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: netlabs5g-hub-exporter, namespace: monitoring, labels: {app: netlabs5g-hub-exporter}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: netlabs5g-hub-exporter}}
+  template:
+    metadata: {labels: {app: netlabs5g-hub-exporter}}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: control-plane}
+      tolerations: [{operator: Exists}]
+      hostNetwork: true
+      hostPID: true
+      containers:
+      - name: exporter
+        image: python:3.12-slim
+        command: [python3, -u, /app/hub_exporter.py]
+        env:
+        - {name: WG_IF, value: wg0}
+        - {name: PORT, value: "9586"}
+        - {name: REGISTRY, value: /sites/registry.json}
+        - {name: CAPACITY_BIND, value: 10.200.0.1}
+        securityContext: {privileged: true}
+        ports: [{containerPort: 9586, name: metrics}]
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 128Mi}}
+        volumeMounts:
+        - {name: app, mountPath: /app}
+        - {name: sites, mountPath: /sites}
+      volumes:
+      - {name: app, configMap: {name: netlabs5g-hub-exporter}}
+      - {name: sites, configMap: {name: netlabs5g-sites, optional: true}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: netlabs5g-hub-exporter, namespace: monitoring}
+spec:
+  clusterIP: None
+  selector: {app: netlabs5g-hub-exporter}
+  ports: [{name: metrics, port: 9586, targetPort: 9586}]

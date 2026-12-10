@@ -1,0 +1,137 @@
+# ims-core: Open5GS UPF for DNN ims + Kamailio P-CSCF + RTPEngine in ONE pod (shared network namespace).
+#  - The UPF's ogstun2 carries 10.46.0.1/16, so the P-CSCF (SIP 5060, IPsec 5100/6100) and RTPEngine
+#    (49000-50000) listen on 10.46.0.1 and reach phones directly: no NAT, no extra routes.
+#  - The P-CSCF also listens on the pod IP (core side, towards I-/S-CSCF; "pcscf.<ims domain>" -> Service
+#    ims-pcscf -> pod IP), and uses mhomed=1 to pick the right socket.
+#  - No MASQUERADE and no ip_forward in this pod: ims UEs can only reach services in this pod.
+#  - The internet UPF (namespace open5gs) is not touched.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ims-core
+  namespace: ims
+  labels: {app.kubernetes.io/name: ims-core, app.kubernetes.io/part-of: ims}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: ims-core}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: ims-core, app.kubernetes.io/part-of: ims}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: worker}
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: [10.96.53.53]
+        searches: [ims.svc.cluster.local, svc.cluster.local, cluster.local]
+        options: [{name: ndots, value: "1"}]
+      initContainers:
+        - name: tun-create
+          image: docker.io/gradiant/open5gs:2.7.5
+          command: [/bin/bash, /etc/ims-upf/tun-create.sh]
+          securityContext: {privileged: true, runAsUser: 0}
+          volumeMounts: [{name: upf-cfg, mountPath: /etc/ims-upf}]
+      containers:
+        - name: upf
+          image: docker.io/gradiant/open5gs:2.7.5
+          command: [open5gs-upfd, -c, /etc/ims-upf/upf.yaml]
+          securityContext: {privileged: true, runAsUser: 0}
+          ports:
+            - {name: pfcp, containerPort: 8805, protocol: UDP}
+            - {name: gtpu, containerPort: 2152, protocol: UDP}
+          volumeMounts: [{name: upf-cfg, mountPath: /etc/ims-upf}]
+        - name: pcscf
+          image: ghcr.io/herlesupreeth/docker_kamailio:master
+          securityContext: {privileged: true}   # ip_nonlocal_bind sysctl + IPsec (XFRM) for sec-agree
+          envFrom: [{configMapRef: {name: ims-env}}]
+          env:
+            - {name: COMPONENT_NAME, value: pcscf}
+            - name: PCSCF_IP   # core-side address; the UE side (10.46.0.1) is set in pcscf.cfg
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+          ports:
+            - {name: sip-udp, containerPort: 5060, protocol: UDP}
+            - {name: sip-tcp, containerPort: 5060, protocol: TCP}
+          # ConfigMap volumes expose route/ as a symlink, which the upstream `cp -r` copies as a dangling
+          # link: dereference-copy into an emptyDir first, then run the stock entrypoint.
+          command: [bash, -c, 'cp -rL /mnt/pcscf-cm/. /mnt/pcscf/ && exec /kamailio_init.sh']
+          volumeMounts:
+            - {name: pcscf-cfg, mountPath: /mnt/pcscf-cm}
+            - {name: pcscf-files, mountPath: /mnt/pcscf}
+        - name: rtpengine
+          image: ghcr.io/herlesupreeth/docker_rtpengine:master
+          envFrom: [{configMapRef: {name: ims-env}}]
+          env:
+            - {name: TABLE, value: "-1"}   # userspace forwarding: no xt_RTPENGINE module on the node
+            - {name: INTERFACE, value: 10.46.0.1}
+            - {name: LISTEN_NG, value: "10.46.0.1:2223"}
+            - {name: PORT_MIN, value: "49000"}
+            - {name: PORT_MAX, value: "50000"}
+            - {name: NO_FALLBACK, value: "no"}
+            - {name: TOS, value: "184"}
+            - {name: PIDFILE, value: /run/ngcp-rtpengine-daemon.pid}
+          volumeMounts: [{name: rtpengine-cfg, mountPath: /mnt/rtpengine}]
+      volumes:
+        - name: upf-cfg
+          configMap: {name: ims-upf, defaultMode: 0755}
+        - name: rtpengine-cfg
+          configMap: {name: ims-rtpengine, defaultMode: 0755}
+        - name: pcscf-files
+          emptyDir: {}
+        - name: pcscf-cfg
+          configMap:
+            name: ims-pcscf
+            defaultMode: 0644
+            items:   # ConfigMap keys cannot hold '/', see gen-configmaps.py
+                - {key: dispatcher.list, path: dispatcher.list}
+                - {key: kamailio_pcscf.cfg, path: kamailio_pcscf.cfg}
+                - {key: pcscf.cfg, path: pcscf.cfg}
+                - {key: pcscf.xml, path: pcscf.xml}
+                - {key: pcscf_init.sh, path: pcscf_init.sh, mode: 0755}
+                - {key: route_mo.cfg, path: route/mo.cfg}
+                - {key: route_mt.cfg, path: route/mt.cfg}
+                - {key: route_register.cfg, path: route/register.cfg}
+                - {key: route_rtp.cfg, path: route/rtp.cfg}
+                - {key: route_websocket.cfg, path: route/websocket.cfg}
+                - {key: route_xmlrpc.cfg, path: route/xmlrpc.cfg}
+                - {key: tls.cfg, path: tls.cfg}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ims-pcscf   # headless: "pcscf.<ims domain>" (used in the Path header) resolves to the pod IP
+  namespace: ims
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app.kubernetes.io/name: ims-core}
+  ports:
+    - {name: sip-udp, port: 5060, protocol: UDP}
+    - {name: sip-tcp, port: 5060, protocol: TCP}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ims-upf-pfcp   # headless like open5gs-upf-pfcp: PFCP must not go through kube-proxy NAT
+  namespace: ims      # (ClusterIP broke heartbeats, 2026-09-28). The SMF resolves this name only at
+                      # startup: if the ims-core pod gets a new IP, restart the SMF, then AMF, then gNB.
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app.kubernetes.io/name: ims-core}
+  ports:
+    - {name: pfcp, port: 8805, targetPort: 8805, protocol: UDP}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ims-upf-gtpu   # N3 for the gNB, same pattern as open5gs-upf-gtpu (10.10.0.242)
+  namespace: ims
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: 10.10.0.243
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector: {app.kubernetes.io/name: ims-core}
+  ports:
+    - {name: gtpu, port: 2152, targetPort: 2152, protocol: UDP}

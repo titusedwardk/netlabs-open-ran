@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 590" role="img" aria-labelledby="title desc">
+  <title id="title">Decide where the test first fails</title>
+  <desc id="desc">Keep the capture, then follow scheduler, registration, session, packet and IMS media gates. At each failed gate stop and investigate the corresponding evidence before testing the rest.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#344b62"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="590" fill="white"/>
+  <g fill="#eff5fa" stroke="#344b62" stroke-width="1.5">
+    <rect x="29" y="20" width="343" height="49" rx="6"/>
+    <rect x="29" y="106" width="343" height="51" rx="6"/>
+    <rect x="29" y="195" width="343" height="51" rx="6"/>
+    <rect x="29" y="284" width="343" height="51" rx="6"/>
+    <rect x="29" y="373" width="343" height="51" rx="6"/>
+    <rect x="29" y="462" width="343" height="51" rx="6"/>
+    <rect x="29" y="550" width="343" height="35" rx="6"/>
+  </g>
+  <g fill="#fff5e8" stroke="#344b62" stroke-width="1.5">
+    <rect x="485" y="100" width="486" height="64" rx="6"/>
+    <rect x="485" y="189" width="486" height="64" rx="6"/>
+    <rect x="485" y="278" width="486" height="64" rx="6"/>
+    <rect x="485" y="367" width="486" height="64" rx="6"/>
+    <rect x="485" y="456" width="486" height="64" rx="6"/>
+  </g>
+  <g fill="none" stroke="#344b62" stroke-width="1.7" marker-end="url(#arrow)">
+    <path d="M190 69V106"/><path d="M190 157V195"/><path d="M190 246V284"/>
+    <path d="M190 335V373"/><path d="M190 424V462"/><path d="M190 513V550"/>
+    <path d="M372 132H485"/><path d="M372 221H485"/><path d="M372 310H485"/>
+    <path d="M372 399H485"/><path d="M372 488H485"/>
+  </g>
+  <g fill="#172b3e" font-family="sans-serif" font-size="15">
+    <text x="46" y="49" font-weight="700">Capture. Record UTC, mode and band.</text>
+    <text x="46" y="137">Frame.Slot advances and UE reads SSB/SIB1?</text>
+    <text x="46" y="226">Fresh NG Setup and UE registration?</text>
+    <text x="46" y="315">PDU session and expected UE address?</text>
+    <text x="46" y="404">Interface-bound packets in both directions?</text>
+    <text x="46" y="493">For an IMS test, SIP and media both pass?</text>
+    <text x="46" y="574" font-weight="700">Retain passing evidence and close capture</text>
+    <text x="203" y="91">then test</text>
+    <text x="203" y="181">yes</text><text x="203" y="270">yes</text>
+    <text x="203" y="359">yes</text><text x="203" y="448">yes</text>
+    <text x="237" y="448">Data only → close capture</text>
+    <text x="203" y="538">yes</text>
+    <text x="404" y="122">no</text><text x="404" y="211">no</text>
+    <text x="404" y="300">no</text><text x="404" y="389">no</text>
+    <text x="404" y="478">no</text>
+    <text x="504" y="125">Check selected log, watchdog, actual grid and receive path.</text>
+    <text x="504" y="148">7.2x: check PTP and fronthaul packet windows.</text>
+    <text x="504" y="214">Check N2 SCTP :38412, core route and AMF log.</text>
+    <text x="504" y="237">Inspect the reject category before editing the subscriber.</text>
+    <text x="504" y="303">Check slice, DNN and N4 PFCP :8805 at the UPF.</text>
+    <text x="504" y="326">Match the new session to its actual tunnel.</text>
+    <text x="504" y="392">Check N3 GTP-U :2152, advertised addresses and TEIDs.</text>
+    <text x="504" y="415">Check the N6 return route and usable packet size.</text>
+    <text x="504" y="481">Check both signalling legs and media QFIs.</text>
+    <text x="504" y="504">Compare both directions of the actual call.</text>
+  </g>
+</svg>

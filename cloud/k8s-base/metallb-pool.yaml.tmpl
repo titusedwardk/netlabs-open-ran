@@ -1,0 +1,15 @@
+# MetalLB L2 pool: free addresses on the servers' own network (outside DHCP), announced by ARP.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata: {name: default-pool, namespace: metallb-system}
+spec:
+  addresses: ["${METALLB_RANGE}"]
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata: {name: default-l2, namespace: metallb-system}
+# v0.14.8 also honours node.kubernetes.io/exclude-from-external-load-balancers.
+spec:
+  nodeSelectors:
+  - matchLabels:
+      netlabs5g.io/location: cloud

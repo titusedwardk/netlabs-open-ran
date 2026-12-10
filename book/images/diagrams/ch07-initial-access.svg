@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 900" role="img" aria-labelledby="title desc">
+<title id="title">Initial access and where the three UE patches act</title>
+<desc id="desc">Bandwidth initialisation precedes samples. Frame-length fix acts during SSB search. Amplitude fix acts on uplink PRACH. Registration and the configured packet session follow radio access.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#263238"/></marker></defs>
+<rect width="1000" height="900" fill="white"/>
+<g font-family="sans-serif" font-size="16" fill="#263238" stroke="#263238" stroke-width="1.5">
+<text x="30" y="34" font-size="16" stroke="none">Initial access: inspect the first missing gate</text>
+<text x="102" y="73" stroke="none">gNB</text><text x="585" y="73" stroke="none">OAI UE</text><text x="842" y="73" stroke="none">5G core</text>
+<path d="M130 90V748M620 90V748M880 90V748" stroke-dasharray="5 5"/>
+<rect x="270" y="91" width="510" height="64" rx="5" fill="#edf4fa"/>
+<text x="285" y="116" stroke="none">Patch 1: nrue_init_openair0() sets tx_bw/rx_bw</text>
+<text x="285" y="141" stroke="none">Real filter request; rfsim has no analogue clamp</text>
+<path d="M135 196H612" marker-end="url(#arrow)"/><text x="155" y="183" stroke="none">SSB: PSS + SSS + PBCH / MIB</text>
+<rect x="288" y="211" width="490" height="66" rx="5" fill="#edf4fa"/>
+<text x="302" y="237" stroke="none">Patch 2: nr_scan_ssb() advertises remaining frames</text>
+<text x="302" y="261" stroke="none">SSB crossing frame 0 can use buffered frame 1</text>
+<path d="M135 315H612" marker-end="url(#arrow)"/><text x="155" y="302" stroke="none">SIB1: cell access, uplink timing, system information</text>
+<rect x="286" y="332" width="492" height="65" rx="5" fill="#edf4fa"/>
+<text x="301" y="357" stroke="none">Patch 3: generate_nr_prach() uses linear amp</text>
+<text x="301" y="382" stroke="none">Not the prach_tx_power value expressed in dBm</text>
+<path d="M614 430H138" marker-end="url(#arrow)"/><text x="155" y="417" stroke="none">Msg1: PRACH preamble (UE → gNB)</text>
+<path d="M136 474H612" marker-end="url(#arrow)"/><text x="155" y="461" stroke="none">Msg2: random-access response</text>
+<path d="M614 518H138" marker-end="url(#arrow)"/><text x="155" y="505" stroke="none">Msg3: scheduled uplink message</text>
+<path d="M136 562H612" marker-end="url(#arrow)"/><text x="155" y="549" stroke="none">Msg4: contention resolution → RRC setup/connected</text>
+<path d="M626 607H872" marker-end="url(#arrow)"/><text x="643" y="595" stroke="none">NAS registration via gNB/N2</text>
+<path d="M874 645H628" marker-end="url(#arrow)"/><text x="663" y="636" stroke="none">Registration Accept</text>
+<path d="M626 685H872" marker-end="url(#arrow)"/><text x="635" y="674" stroke="none">Configured internet PDU request</text>
+<path d="M874 725H628" marker-end="url(#arrow)"/><text x="648" y="714" stroke="none">PDU acceptance / UE IPv4</text>
+<rect x="30" y="767" width="940" height="111" rx="5" fill="white"/>
+<text x="48" y="794" stroke="none">Final gate: current oaitun_ue1 address in 10.45.0.0/16 + interface-bound replies.</text>
+<text x="48" y="824" stroke="none">Same protocol gates in simulated → conducted → OTA order. A source check is not a run result.</text>
+<text x="48" y="853" stroke="none">FDD uses paired frequencies. TDD schedules each arrow in the appropriate direction opportunity.</text>
+</g></svg>

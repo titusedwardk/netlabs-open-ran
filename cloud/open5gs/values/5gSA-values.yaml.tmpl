@@ -1,0 +1,123 @@
+# Open5GS Helm values (chart gradiantcharts/open5gs 2.3.4, Open5GS 2.7.5) — site template.
+# Rendered by scripts/render.sh from site/<name>.env. The verbatim as-built file is 5gSA-values.as-built.yaml.
+# Subscribers are NOT created here (keys stay out of Git): see cloud/subscribers/provision.sh.
+hss:
+  enabled: false
+mme:
+  enabled: false
+pcrf:
+  enabled: false
+smf:
+  config:
+    pcrf:
+      enabled: false          # still read by the deployment template
+  # The chart template has no p-cscf key and only one UPF, so the whole smf.yaml lives here.
+  # smf.config.subnetList/mtu are IGNORED when customOpen5gsConfig is set.
+  customOpen5gsConfig:
+    logger:
+      level: info
+    global:
+      parameter:
+        no_pfcp_rr_select: true   # never use a UPF whose dnn list does not match as a fallback
+    smf:
+      sbi:
+        server:
+          - dev: eth0
+            port: 7777
+        client:
+          scp:
+            - uri: http://open5gs-scp-sbi:7777
+      pfcp:
+        server:
+          - dev: eth0
+        client:
+          upf:
+            - address: open5gs-upf-pfcp                        # internet UPF (namespace open5gs)
+              dnn: [internet]
+            - address: ims-upf-pfcp.ims.svc.cluster.local      # ims UPF + P-CSCF + RTPEngine (namespace ims)
+              dnn: [ims]
+      gtpc:
+        server:
+          - dev: eth0
+      gtpu:
+        server:
+          - dev: eth0
+      session:
+        - subnet: ${INTERNET_POOL}
+          gateway: ${INTERNET_GW}
+          dnn: internet
+        - subnet: ${IMS_POOL}
+          gateway: ${IMS_GW}
+          dnn: ims
+      dns:
+        - ${UE_DNS}
+        - ${UE_DNS_SECONDARY}
+      p-cscf:
+        - ${IMS_GW}
+      mtu: ${UE_MTU}
+      ctf:
+        enabled: auto
+sgwc:
+  enabled: false
+sgwu:
+  enabled: false
+amf:
+  config:
+    sbi:
+      client:
+        nrf:
+          enabled: true
+        scp:
+          enabled: false
+    # ORDER MATTERS: Open5GS builds every 5G-GUTI from the FIRST GUAMI. It must be the PLMN the cell broadcasts,
+    # otherwise phones get a foreign-PLMN GUTI and re-register every ~2 minutes (fault O11).
+    guamiList:
+      - plmn_id: {mcc: "${MCC}", mnc: "${MNC}"}
+        amf_id: {region: 2, set: 1}
+      - plmn_id: {mcc: "999", mnc: "70"}          # in-cluster UERANSIM test PLMN
+        amf_id: {region: 2, set: 1}
+    taiList:
+      - plmn_id: {mcc: "${MCC}", mnc: "${MNC}"}
+        tac: [${TAC}]
+      - plmn_id: {mcc: "999", mnc: "70"}
+        tac: [1]
+    plmnList:
+      - plmn_id: {mcc: "${MCC}", mnc: "${MNC}"}
+        s_nssai:
+          - {sst: ${SST}, sd: "0x${SD}"}
+      - plmn_id: {mcc: "999", mnc: "70"}
+        s_nssai:
+          - {sst: 1, sd: "0x000001"}
+          - {sst: 1, sd: "0x000002"}
+nrf:
+  config:
+    servingList:
+      - plmn_id: {mcc: "${MCC}", mnc: "${MNC}"}
+      - plmn_id: {mcc: "999", mnc: "70"}
+nssf:
+  config:
+    nsiList:
+      - {uri: "", sst: 1, sd: "0x000001"}
+      - {uri: "", sst: 1, sd: "0x000002"}
+webui:
+  ingress:
+    enabled: false
+populate:
+  enabled: false             # subscribers are provisioned by cloud/subscribers/provision.sh (keys from secrets/)
+upf:
+  config:
+    upf:
+      pfcp:
+        dev: eth0
+        advertise: open5gs-upf-pfcp
+      gtpu:
+        dev: eth0
+        advertise: ${UPF_N3_IP}   # MetalLB N3 address reachable by the gNB (never the pod IP)
+    subnetList:
+      - subnet: ${INTERNET_POOL}
+        gateway: ${INTERNET_GW}
+        dnn: internet
+        dev: ogstun
+        mask: 16
+        createDev: true
+        enableNAT: true

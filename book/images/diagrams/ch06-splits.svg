@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 570" role="img" aria-labelledby="title desc">
+<title id="title">Split 8 compared with O-RAN 7.2x</title>
+<desc id="desc">In split 8 the RAN host sends timed I/Q samples to an SDR. In 7.2x the DU sends frequency-domain information to a lower-PHY O-RU. N2 and N3 connect to the same core.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8Z" fill="#172b4d"/></marker></defs>
+<rect width="1000" height="570" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" stroke="#172b4d" stroke-width="1.5">
+<rect x="240" y="20" width="520" height="80" rx="8" fill="#e9f2ff"/>
+<text x="500" y="47" text-anchor="middle" stroke="none">Core: AMF 10.10.0.241; UPF 10.10.0.242</text>
+<text x="500" y="76" text-anchor="middle" stroke="none">N2: SCTP 38412; N3: GTP-U / UDP 2152</text>
+<path d="M285 100 V155 H180 V190" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M715 100 V155 H820 V190" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="180" y="133" stroke="none">N2 / N3</text><text x="735" y="133" stroke="none">N2 / N3</text>
+<rect x="25" y="190" width="450" height="125" rx="8" fill="#e6f4f1"/>
+<text x="250" y="217" text-anchor="middle" stroke="none">Split 8: host 10.10.0.50</text>
+<text x="250" y="246" text-anchor="middle" stroke="none">RRC / PDCP / RLC / MAC + complete PHY</text>
+<text x="250" y="275" text-anchor="middle" stroke="none">OFDM processing and FFT / inverse FFT</text>
+<text x="250" y="302" text-anchor="middle" stroke="none">OAI device library → vendor driver</text>
+<path d="M250 315 V390" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="265" y="346" stroke="none">Timed time-domain I/Q</text>
+<text x="265" y="371" stroke="none">USB 3 or sample Ethernet</text>
+<rect x="70" y="390" width="360" height="90" rx="8" fill="#fff2d5"/>
+<text x="250" y="418" text-anchor="middle" stroke="none">SDR: sample timing / buffers / converters</text>
+<text x="250" y="450" text-anchor="middle" stroke="none">ADC / DAC, mixing, filters, gain</text>
+<rect x="525" y="190" width="450" height="125" rx="8" fill="#e6f4f1"/>
+<text x="750" y="217" text-anchor="middle" stroke="none">7.2x: CU / DU host</text>
+<text x="750" y="246" text-anchor="middle" stroke="none">Higher protocols + higher PHY</text>
+<text x="750" y="275" text-anchor="middle" stroke="none">Matching OAI fhi_72 + fronthaul library</text>
+<text x="750" y="302" text-anchor="middle" stroke="none">Different interface from a split-8 SDR</text>
+<path d="M800 315 V390" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="535" y="346" stroke="none">Frequency-domain data +</text>
+<text x="535" y="371" stroke="none">control / timing over Ethernet</text>
+<rect x="570" y="390" width="360" height="90" rx="8" fill="#fff2d5"/>
+<text x="750" y="418" text-anchor="middle" stroke="none">O-RU: lower PHY + converters + RF</text>
+<text x="750" y="450" text-anchor="middle" stroke="none">Requires compatible timing and profile</text>
+<path d="M250 480 V525" marker-start="url(#a)" marker-end="url(#a)"/><path d="M750 480 V525" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="250" y="550" text-anchor="middle" stroke="none">RF to / from antennas</text>
+<text x="750" y="550" text-anchor="middle" stroke="none">RF to / from antennas</text>
+</g></svg>

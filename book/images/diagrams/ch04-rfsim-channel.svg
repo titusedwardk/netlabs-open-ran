@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="610" viewBox="0 0 1000 610" role="img" aria-labelledby="title desc">
+<title id="title">RF simulator receive-side channel modelling</title><desc id="desc">The gNB server and UE client exchange complex samples over TCP 4043. Each receiver applies its named channel and Gaussian noise. Loopback telnet controls use port 9090 for the gNB and 9091 for the UE. MCS and filtered BLER come from the gNB MAC statistics snapshot.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#17212b"/></marker></defs>
+<style>text{font:16px sans-serif;fill:#17212b}.small{font-size:14px}.box{stroke:#17212b;stroke-width:1.5}.arrow{stroke:#17212b;stroke-width:2;fill:none;marker-end:url(#arrow)}</style>
+<rect width="1000" height="610" fill="#fff"/>
+<text x="25" y="30">Same RAN host 10.10.0.50 · --rfsim selects librfsimulator.so · no SDR opened</text>
+<rect class="box" x="25" y="60" width="450" height="255" rx="5" fill="#d7e9f4"/><rect class="box" x="525" y="60" width="450" height="255" rx="5" fill="#d8eee0"/>
+<text x="45" y="88">nr-softmodem · TCP server :4043</text><text x="545" y="88">nr-uesoftmodem · client 127.0.0.1:4043</text>
+<text x="45" y="131">DL samples (transmit)</text><path class="arrow" d="M225 128H750V154"/><text x="431" y="119" class="small">TCP 4043 · DL I/Q</text>
+<rect class="box" x="545" y="162" width="410" height="55" fill="#fff"/><text x="559" y="184" class="small">UE receive: rfsimu_channel_enB0</text><text x="559" y="205" class="small">rxAddInput(): channel taps + gain + noise</text>
+<text x="545" y="261">UL samples (transmit)</text><path class="arrow" d="M741 273V295H250V228"/><text x="430" y="287" class="small">TCP 4043 · UL I/Q</text>
+<rect class="box" x="45" y="162" width="410" height="55" fill="#fff"/><text x="59" y="184" class="small">gNB receive: rfsimu_channel_ue0</text><text x="59" y="205" class="small">rxAddInput(): channel taps + gain + noise</text>
+<rect class="box" x="25" y="350" width="450" height="80" fill="#fff"/><rect class="box" x="525" y="350" width="450" height="80" fill="#fff"/>
+<text x="42" y="376">Control: 127.0.0.1:9090 (UL channel)</text><text x="542" y="376">Control: 127.0.0.1:9091 (DL channel)</text>
+<text x="42" y="406" class="small">channelmod modify ID noise_power_dB VALUE</text><text x="542" y="406" class="small">channelmod show current → read back active model</text>
+<path class="arrow" d="M250 350V318"/><path class="arrow" d="M750 350V318"/>
+<text x="25" y="468">gNB dump_mac_stats() → OAI_BUILD/nrMAC_stats.log → fresh snapshots → samples.csv + SHA256SUMS</text>
+<text x="25" y="502">Sweep one receiving direction at a time. Keep scheduled blocks flowing; idle BLER/MCS is not a channel test.</text>
+<text x="25" y="536">FDD n1: paired simulated frequencies. TDD n78: the same transport carries only the scheduled directions.</text>
+<text x="25" y="570">Core stays real: N2 → 10.10.0.241 SCTP 38412; N3 → 10.10.0.242 UDP 2152. Agree a test window.</text>
+</svg>

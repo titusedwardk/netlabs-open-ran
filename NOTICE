@@ -1,0 +1,71 @@
+netLabs!UG Open RAN companion kit
+================================
+
+Copyright 2026 netLabs!UG.
+
+The original netLabs!UG text and figures (book/, including book/crash-course/
+and book/images/) are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0). See LICENSES/CC-BY-4.0.txt.
+
+The original netLabs!UG scripts, configuration, templates and tools in this
+repository are licensed under the Apache License, Version 2.0. See LICENSE.
+
+Patches to OpenAirInterface and FlexRIC are contributed under those projects'
+OAI Public License v1.1, as listed below. The third-party material below remains under its upstream terms.
+
+Vendored files and patches
+
+* OpenAirInterface 5G source patches and excerpts target 2026.w11 (c1462838).
+  OAI Public License v1.1, checked at the pinned source revision.
+  See LICENSES/OAI-Public-License-1.1.txt and the upstream file notices.
+  https://gitlab.eurecom.fr/oai/openairinterface5g/-/blob/c1462838/LICENSE
+* FlexRIC patches target 6a595d8b243601b7148f60b5cb2cec47658e58c5.
+  OAI Public License v1.1, checked at the submodule pin. Individual files
+  may carry additional notices.
+  https://gitlab.eurecom.fr/mosaic5g/flexric
+* Gradiant 5G Charts, Open5GS 2.3.4 and UERANSIM 0.2.6, with kit changes.
+  Apache-2.0. The nested Bitnami common and MongoDB Helm templates are also
+  Apache-2.0. See LICENSES/Apache-2.0.txt and the vendored chart READMEs.
+  https://github.com/Gradiant/5g-charts
+  https://github.com/bitnami/charts/blob/main/LICENSE.md
+* IMS configuration and scripts adapted from docker_open5gs. BSD-2-Clause.
+  The full checked-in notice is cloud/ims/src/LICENSE.docker_open5gs.
+  The corresponding source revision is cloud/ims/src/UPSTREAM_COMMIT.
+  https://github.com/herlesupreeth/docker_open5gs
+* The Open5GS test subscriber fixtures use public example values. Open5GS
+  upstream is AGPL-3.0, with per-file notices retained upstream.
+  https://github.com/open5gs/open5gs/blob/v2.7.5/LICENSE
+
+Downloads referenced by the kit
+
+* bladeRF FX3 firmware 2.6.0 and the hostedx40 FPGA image 0.16.0 are Nuand's
+  prebuilt binaries. ran/bladerf/images/fetch-images.sh downloads them from
+  nuand.com and verifies their SHA-256; they are not redistributed here. The
+  firmware and FPGA HDL sources are MIT-licensed.
+  https://github.com/Nuand/bladeRF/blob/master/COPYING
+* Open5GS 2.7.5 and UERANSIM 3.2.6 are AGPL-3.0. Gradiant's image build
+  definitions are Apache-2.0. Image contents retain their component terms.
+  https://github.com/aligungr/UERANSIM/blob/master/LICENSE
+  https://github.com/Gradiant/5g-images
+* IMS images. The docker_open5gs build definitions are BSD-2-Clause.
+  Kamailio is principally GPL-2.0, RTPEngine GPL-3.0-or-later, PyHSS
+  AGPL-3.0, BIND 9 MPL-2.0, and MySQL Community Server GPL-2.0.
+  https://github.com/kamailio/kamailio/blob/master/README.md
+  https://github.com/sipwise/rtpengine
+  https://github.com/nickvsnetworking/pyhss/blob/master/LICENSE
+  https://www.isc.org/bind/
+  https://github.com/mysql/mysql-server
+* Kubernetes, Calico, MetalLB, Rancher local-path-provisioner, Helm and
+  Longhorn are Apache-2.0. MongoDB Community Server is SSPL-1.0.
+* Prometheus, Alertmanager, node exporter, kube-state-metrics and Grafana
+  Alloy are Apache-2.0. Grafana OSS and Loki are principally AGPL-3.0,
+  with upstream exceptions. Python is under the Python Software
+  Foundation licence. PyMongo is Apache-2.0.
+  https://github.com/prometheus
+  https://github.com/kubernetes/kube-state-metrics
+  https://github.com/grafana/alloy/blob/main/LICENSE
+  https://github.com/grafana/grafana/blob/main/LICENSE
+  https://github.com/grafana/loki/blob/main/LICENSING.md
+  https://pypi.org/project/pymongo/4.10.1/
+* Osmocom pySim is GPL-2.0-or-later. Its dependency and platform licences
+  are supplied with the respective projects.

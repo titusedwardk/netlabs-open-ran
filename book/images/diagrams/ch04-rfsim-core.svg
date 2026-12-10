@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 680" role="img" aria-labelledby="title desc">
+<title id="title">Same-host RF simulation against the live 5G core</title>
+<desc id="desc">On RAN host 10.10.0.50 the OAI UE connects to the OAI gNB over loopback TCP 4043. gNB 0xe0f contacts AMF 10.10.0.241 over N2 SCTP 38412 and internet UPF 10.10.0.242 over N3 GTP-U UDP 2152. SMF controls UPF over N4 PFCP UDP 8805 inside Kubernetes on core1 10.10.0.11.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#17384b"/></marker></defs>
+<rect width="1000" height="680" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#17384b">
+<text x="25" y="32">Sample simulation, real access and packet sessions — lab.env defaults</text>
+<g fill="#ffffff" stroke="#17384b" stroke-width="1.5"><rect x="25" y="65" width="410" height="510" rx="6"/><rect x="620" y="65" width="355" height="510" rx="6"/></g>
+<text x="42" y="95">RAN host: ran1 — 10.10.0.50</text><text x="637" y="95">Core: core1 — 10.10.0.11</text><text x="637" y="121">Kubernetes namespace open5gs</text>
+<g fill="#e9f2f5" stroke="#17384b" stroke-width="1.5">
+<rect x="45" y="125" width="370" height="80" rx="5"/><rect x="45" y="315" width="370" height="105" rx="5"/>
+<rect x="640" y="150" width="315" height="85" rx="5"/><rect x="640" y="285" width="315" height="65" rx="5"/>
+<rect x="640" y="425" width="315" height="115" rx="5"/>
+</g>
+<text x="62" y="151">nr-uesoftmodem — SIM3</text><text x="62" y="176">oaitun_ue1: address from 10.45.0.0/16</text><text x="62" y="199">UE sample client: 127.0.0.1</text>
+<text x="62" y="343">nr-softmodem — test gNB 0xe0f</text><text x="62" y="369">Cell identity 12345679; PLMN 001/01</text><text x="62" y="395">Local N2/N3 bind: 10.10.0.50</text>
+<text x="657" y="177">AMF — access and registration</text><text x="657" y="204">N2 Service: 10.10.0.241</text><text x="657" y="229">NGAP / SCTP 38412</text>
+<text x="657" y="311">SMF — session control</text><text x="657" y="337">N4 uses direct pod endpoints</text>
+<text x="657" y="452">Internet UPF — user packets</text><text x="657" y="477">N3 Service: 10.10.0.242</text><text x="657" y="502">GTP-U / UDP 2152</text><text x="657" y="527">Subscriber gateway: 10.45.0.1</text>
+<g stroke="#17384b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M230 205V315"/><path d="M415 343H505V192H640"/><path d="M415 395H505V482H640"/>
+<path d="M800 235V285"/><path d="M800 350V425"/><path d="M800 540V605H415"/>
+</g>
+<text x="245" y="243">I/Q samples</text><text x="245" y="267">TCP 4043</text><text x="245" y="291">same-host loopback</text>
+<text x="460" y="174">N2 / SCTP 38412</text><text x="460" y="468">N3 / UDP 2152</text>
+<text x="811" y="265">core signalling</text><text x="657" y="383">N4: PFCP</text><text x="657" y="406">UDP 8805</text>
+<text x="42" y="457">ping -I oaitun_ue1</text><text x="42" y="484">First: 10.45.0.1 (UPF gateway)</text><text x="42" y="511">Then: 10.10.0.11 (beyond UPF)</text><text x="42" y="549">No physical radio in this test.</text>
+<rect x="45" y="585" width="370" height="40" rx="5" fill="#e9f2f5" stroke="#17384b" stroke-width="1.5"/>
+<text x="62" y="611">Lab LAN destination: core1 10.10.0.11</text>
+<text x="450" y="594">N6: forwarding / masquerade</text>
+<text x="25" y="642">SST 1 / SD 000001; DNN internet. An extra simulator gNB still joins the live AMF.</text>
+<text x="25" y="667">A passing packet test requires return traffic, not just an allocated UE address.</text>
+</g></svg>

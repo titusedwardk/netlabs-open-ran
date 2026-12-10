@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 610" role="img" aria-labelledby="title desc">
+<title id="title">Separate FDD transmit and receive paths</title>
+<desc id="desc">Antenna testing needs separate gNB transmit and receive paths or a band-correct duplexer. A two-SDR cabled test inserts rated attenuation between each transmitter and the opposite receiver.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8Z" fill="#172b4d"/></marker></defs>
+<rect width="1000" height="610" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" stroke="#172b4d" stroke-width="1.5">
+<text x="35" y="35" stroke="none">Antenna test: n1 FDD, simultaneous paths (default frequencies)</text>
+<rect x="35" y="65" width="210" height="190" rx="8" fill="#e9f2ff"/>
+<text x="140" y="95" text-anchor="middle" stroke="none">gNB SDR</text>
+<text x="140" y="133" text-anchor="middle" stroke="none">TX port</text>
+<text x="140" y="218" text-anchor="middle" stroke="none">RX port</text>
+<path d="M245 128 H420" marker-end="url(#a)"/>
+<path d="M420 212 H245" marker-end="url(#a)"/>
+<path d="M430 155 V103 M412 103 L430 121 L448 103 M430 238 V187 M412 187 L430 205 L448 187" fill="none"/>
+<text x="290" y="95" stroke="none">DL antenna</text>
+<text x="290" y="251" stroke="none">UL antenna</text>
+<path d="M475 128 H730" marker-end="url(#a)"/>
+<path d="M730 212 H475" marker-end="url(#a)"/>
+<text x="492" y="111" stroke="none">DL 2164.85 MHz: gNB → UE</text>
+<text x="492" y="242" stroke="none">UL 1974.85 MHz: UE → gNB</text>
+<rect x="750" y="85" width="215" height="150" rx="8" fill="#e6f4f1"/>
+<text x="857" y="121" text-anchor="middle" stroke="none">UE / handset</text>
+<text x="857" y="155" text-anchor="middle" stroke="none">RX downlink</text>
+<text x="857" y="192" text-anchor="middle" stroke="none">TX uplink</text>
+<text x="35" y="296" stroke="none">Alternative: one antenna via a rated n1 duplexer with adequate TX–RX isolation.</text>
+<path d="M35 320 H965"/>
+<text x="35" y="351" stroke="none">Cabled test: separate attenuation in both directions; no direct TX-to-RX connection</text>
+<rect x="35" y="380" width="210" height="150" rx="8" fill="#e9f2ff"/>
+<text x="140" y="408" text-anchor="middle" stroke="none">gNB SDR</text>
+<text x="140" y="446" text-anchor="middle" stroke="none">TX</text><text x="140" y="500" text-anchor="middle" stroke="none">RX</text>
+<rect x="410" y="414" width="180" height="48" rx="6" fill="#fff2d5"/>
+<rect x="410" y="478" width="180" height="48" rx="6" fill="#fff2d5"/>
+<text x="500" y="444" text-anchor="middle" stroke="none">Rated attenuator</text>
+<text x="500" y="508" text-anchor="middle" stroke="none">Rated attenuator</text>
+<rect x="750" y="380" width="215" height="150" rx="8" fill="#e6f4f1"/>
+<text x="857" y="408" text-anchor="middle" stroke="none">Software UE SDR</text>
+<text x="857" y="446" text-anchor="middle" stroke="none">RX</text><text x="857" y="500" text-anchor="middle" stroke="none">TX</text>
+<path d="M245 438 H410 M590 438 H750" marker-end="url(#a)"/>
+<path d="M750 502 H590 M410 502 H245" marker-end="url(#a)"/>
+<text x="35" y="565" stroke="none">RX input = TX connector power − cable losses − attenuation. Check device limits first.</text>
+<text x="35" y="592" stroke="none">Antenna operation: check authorisation, antenna gain, losses, EIRP and physical separation.</text>
+</g></svg>

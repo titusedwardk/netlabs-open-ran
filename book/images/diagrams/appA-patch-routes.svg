@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 282" role="img" aria-labelledby="title desc">
+  <title id="title">OAI and FlexRIC patch routes</title>
+  <desc id="desc">A pinned parent and child feed the snapshot source route. An independent clone of the child supplies the RIC build.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#28485c"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="282" fill="#fff"/>
+  <g fill="#e8f3f8" stroke="#28485c" stroke-width="2">
+    <rect x="26" y="40" width="212" height="74" rx="6"/>
+    <rect x="26" y="148" width="212" height="74" rx="6"/>
+    <rect x="362" y="20" width="300" height="110" rx="6"/>
+    <rect x="362" y="164" width="300" height="92" rx="6"/>
+    <rect x="784" y="43" width="190" height="70" rx="6"/>
+    <rect x="784" y="176" width="190" height="66" rx="6"/>
+  </g>
+  <g fill="none" stroke="#28485c" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M238 65H356"/>
+    <path d="M238 164H291V99H356"/>
+    <path d="M238 210H356"/>
+    <path d="M662 77H778"/>
+    <path d="M662 210H778"/>
+  </g>
+  <g fill="#16232b" font-family="sans-serif" font-size="15" text-anchor="middle">
+    <text x="132" y="68" font-weight="bold">OAI base 2026.w11</text>
+    <text x="132" y="92">c1462838</text>
+    <text x="132" y="178" font-weight="bold">FlexRIC pin</text>
+    <text x="132" y="200">6a595d8b</text>
+    <text x="512" y="43" font-weight="bold">Snapshot route</text>
+    <text x="512" y="66">Parent diff, added files, child diff</text>
+    <text x="512" y="87">SIB8 and Msg3 in the parent</text>
+    <text x="512" y="107">E2 availability fixes in the child</text>
+    <text x="512" y="190" font-weight="bold">Independent controller route</text>
+    <text x="512" y="214">KPM filter and monitor defaults</text>
+    <text x="512" y="236">RIC association replacement</text>
+    <text x="297" y="56">parent</text>
+    <text x="330" y="91">child</text>
+    <text x="292" y="231">clone</text>
+    <text x="720" y="67">build §4.3/10.4</text>
+    <text x="720" y="200">build §10.3</text>
+    <text x="879" y="74" font-weight="bold">Modems and agent</text>
+    <text x="879" y="95">Book source baseline</text>
+    <text x="879" y="204" font-weight="bold">nearRT-RIC</text>
+    <text x="879" y="226">and monitor xApps</text>
+  </g>
+</svg>

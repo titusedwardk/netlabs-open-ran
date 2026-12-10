@@ -1,0 +1,356 @@
+diff --git a/openair2/COMMON/ngap_messages_types.h b/openair2/COMMON/ngap_messages_types.h
+index 85d61bb..107b449 100644
+--- a/openair2/COMMON/ngap_messages_types.h
++++ b/openair2/COMMON/ngap_messages_types.h
+@@ -204,6 +204,9 @@ typedef struct {
+   pdu_session_type_t pdu_session_type;
+   // UPF endpoint of the NG-U (N3) transport bearer
+   gtpu_tunnel_t n3_incoming;
++  // QoS Flow to Release List (PDU Session Resource Modify Request Transfer only)
++  uint8_t nb_qos_release;
++  uint8_t qos_release[MAX_QOS_FLOWS];
+ } pdusession_transfer_t;
+ 
+ typedef enum pdusession_qosflow_mapping_ind_e{
+diff --git a/openair2/LAYER2/nr_pdcp/cucp_cuup_handler.c b/openair2/LAYER2/nr_pdcp/cucp_cuup_handler.c
+index 2789390..1d254e9 100644
+--- a/openair2/LAYER2/nr_pdcp/cucp_cuup_handler.c
++++ b/openair2/LAYER2/nr_pdcp/cucp_cuup_handler.c
+@@ -192,7 +192,12 @@ void e1_bearer_context_setup(const e1ap_bearer_setup_req_t *req)
+     AssertFatal(req_pdu->numDRB2Setup == 1, "can only handle one DRB per PDU session\n");
+     resp_pdu->numDRBSetup = req_pdu->numDRB2Setup;
+     const DRB_nGRAN_to_setup_t *req_drb = &req_pdu->DRBnGRanList[0];
+-    AssertFatal(req_drb->numQosFlow2Setup == 1, "can only handle one QoS Flow per DRB\n");
++    // several QoS flows (e.g. IMS signalling + voice) can be multiplexed on the DRB: SDAP maps them all,
++    // uplink GTP-U is marked with the first (default) flow's QFI
++    AssertFatal(req_drb->numQosFlow2Setup >= 1 && req_drb->numQosFlow2Setup <= MAX_QOS_FLOWS,
++                "invalid number of QoS Flows %d for DRB %ld\n",
++                req_drb->numQosFlow2Setup,
++                req_drb->id);
+     DRB_nGRAN_setup_t *resp_drb = &resp_pdu->DRBnGRanList[0];
+     resp_drb->id = req_drb->id;
+     resp_drb->numQosFlowSetup = req_drb->numQosFlow2Setup;
+diff --git a/openair2/RRC/NR/nr_rrc_defs.h b/openair2/RRC/NR/nr_rrc_defs.h
+index e9d016a..50ae04e 100644
+--- a/openair2/RRC/NR/nr_rrc_defs.h
++++ b/openair2/RRC/NR/nr_rrc_defs.h
+@@ -121,6 +121,9 @@ typedef struct pdu_session_param_s {
+   pdu_session_status_t status;
+   uint8_t xid; // transaction_id
+   ngap_cause_t cause;
++  // QFIs added/modified by the ongoing PDU Session Resource Modify, reported in its response
++  uint8_t nb_qos_mod;
++  uint8_t qos_mod[MAX_QOS_FLOWS];
+ } rrc_pdu_session_param_t;
+ 
+ typedef struct drb_s {
+diff --git a/openair2/RRC/NR/rrc_gNB_NGAP.c b/openair2/RRC/NR/rrc_gNB_NGAP.c
+index 76a96aa..3b7db4c 100644
+--- a/openair2/RRC/NR/rrc_gNB_NGAP.c
++++ b/openair2/RRC/NR/rrc_gNB_NGAP.c
+@@ -427,9 +427,11 @@ bool trigger_bearer_setup(gNB_RRC_INST *rrc, gNB_RRC_UE_t *UE, int n, pdusession
+         LOG_E(NR_RRC, "UE %d: failed to add DRB for PDU session ID %d\n", UE->rrc_ue_id, session->pdusession_id);
+         return false;
+       }
+-      DevAssert(seq_arr_size(&pduSession->param.qos) == 1);
+-      nr_rrc_qos_t *qos = (nr_rrc_qos_t *)seq_arr_at(&pduSession->param.qos, 0);
+-      qos->drb_id = rrc_drb->drb_id; // map DRB to QFI
++      DevAssert(seq_arr_size(&pduSession->param.qos) > 0);
++      // map all QoS flows of the PDU session to its single DRB
++      FOR_EACH_SEQ_ARR(nr_rrc_qos_t *, qos, &pduSession->param.qos) {
++        qos->drb_id = rrc_drb->drb_id;
++      }
+       LOG_I(NR_RRC, "UE %d: added DRB %d for PDU session ID %d\n", UE->rrc_ue_id, rrc_drb->drb_id, rrc_drb->pdusession_id);
+       pdu->DRBnGRanList[0] = fill_e1_drb_to_setup(rrc_drb, session, rrc->configuration.um_on_default_drb, UE->redcap_cap);
+     }
+@@ -933,34 +935,70 @@ void rrc_gNB_process_NGAP_PDUSESSION_SETUP_REQ(MessageDef *msg_p, instance_t ins
+   }
+ }
+ 
+-/** @brief Update existing QoS Flow mapped in the UE context */
+-static void nr_rrc_update_qos(seq_arr_t *list, const int nb_qos, const pdusession_level_qos_parameter_t *in_qos)
++/** @brief DRB carrying the QoS flows of PDU @param session (one DRB per PDU session), 0 if none */
++static int nr_rrc_get_pdusession_drb(gNB_RRC_UE_t *UE, const pdusession_t *session)
+ {
+-  DevAssert(nb_qos == 1);
+-  DevAssert(nb_qos < MAX_QOS_FLOWS);
+-  for (uint8_t i = 0; i < nb_qos; ++i) {
+-    nr_rrc_qos_t *qos = find_qos(list, in_qos[i].qfi);
++  FOR_EACH_SEQ_ARR(nr_rrc_qos_t *, qos, &session->qos) {
++    if (qos->drb_id > 0)
++      return qos->drb_id;
++  }
++  FOR_EACH_SEQ_ARR(drb_t *, drb, &UE->drbs) {
++    if (drb->pdusession_id == session->pdusession_id)
++      return drb->drb_id;
++  }
++  return 0;
++}
++
++/** @brief Add, update and release the QoS flows of a PDU session as requested by a PDU Session Resource Modify.
++ *  New flows (e.g. 5QI 1/2 for an IMS call) are mapped to the existing DRB of the PDU session.
++ *  The added/modified QFIs are remembered in @param session to be reported in the Modify Response. */
++static void nr_rrc_update_qos(gNB_RRC_UE_t *UE, rrc_pdu_session_param_t *session, const pdusession_transfer_t *in)
++{
++  seq_arr_t *list = &session->param.qos;
++  DevAssert(in->nb_qos <= MAX_QOS_FLOWS);
++  session->nb_qos_mod = 0;
++  for (uint8_t i = 0; i < in->nb_qos; ++i) {
++    nr_rrc_qos_t *qos = find_qos(list, in->qos[i].qfi);
+     if (qos) {
+-      AssertFatal(qos->qos.qfi == in_qos[i].qfi, "QoS Flow to modify must match existing one");
+-      LOG_I(NR_RRC, "Updating QoS for QFI=%d\n", in_qos[i].qfi);
+-      qos->qos = in_qos[i];
++      LOG_I(NR_RRC, "Updating QoS for QFI=%d (5QI %lu)\n", in->qos[i].qfi, in->qos[i].fiveQI);
++      qos->qos = in->qos[i];
+     } else {
+-      LOG_E(NR_RRC, "Failed to update QoS for QFI=%d: QoS flow not found\n", in_qos[i].qfi);
++      const int drb_id = nr_rrc_get_pdusession_drb(UE, &session->param);
++      qos = add_qos(list, &in->qos[i]);
++      if (!qos) {
++        LOG_E(NR_RRC, "Failed to add QoS flow QFI=%d to PDU session %d\n", in->qos[i].qfi, session->param.pdusession_id);
++        continue;
++      }
++      qos->drb_id = drb_id;
++      LOG_I(NR_RRC,
++            "Added QoS flow QFI=%d (5QI %lu) to PDU session %d, mapped to DRB %d\n",
++            in->qos[i].qfi,
++            in->qos[i].fiveQI,
++            session->param.pdusession_id,
++            drb_id);
++    }
++    session->qos_mod[session->nb_qos_mod++] = in->qos[i].qfi;
++  }
++  for (uint8_t i = 0; i < in->nb_qos_release; ++i) {
++    nr_rrc_qos_t *qos = find_qos(list, in->qos_release[i]);
++    if (!qos) {
++      LOG_W(NR_RRC, "QoS flow QFI=%d to release not found in PDU session %d\n", in->qos_release[i], session->param.pdusession_id);
++      continue;
+     }
++    LOG_I(NR_RRC, "Releasing QoS flow QFI=%d of PDU session %d\n", in->qos_release[i], session->param.pdusession_id);
++    seq_arr_erase(list, qos);
+   }
+ }
+ 
+-/** @brief Update stored pdusession_t in list from NGAP PDU Session Resource item */
+-static void nr_rrc_update_pdusession(pdusession_t *dst, const pdusession_resource_item_t *src)
++/** @brief Update stored PDU session from NGAP PDU Session Resource Modify item.
++ *  The Modify Request Transfer carries no session type, N3 tunnel or S-NSSAI: keep the stored ones. */
++static void nr_rrc_update_pdusession(gNB_RRC_UE_t *UE, rrc_pdu_session_param_t *session, const pdusession_resource_item_t *src)
+ {
+-  dst->pdusession_id = src->pdusession_id;
++  pdusession_t *dst = &session->param;
++  free_byte_array(dst->nas_pdu);
+   dst->nas_pdu = src->nas_pdu;
+-  dst->pdu_session_type = src->pdusessionTransfer.pdu_session_type;
+-  dst->n3_incoming = src->pdusessionTransfer.n3_incoming;
+-  dst->nssai = src->nssai;
+   DevAssert(dst->qos.data); // QoS list has to be initialized at this stage
+-  // Update QoS flow
+-  nr_rrc_update_qos(&dst->qos, src->pdusessionTransfer.nb_qos, src->pdusessionTransfer.qos);
++  nr_rrc_update_qos(UE, session, &src->pdusessionTransfer);
+ }
+ 
+ //------------------------------------------------------------------------------
+@@ -1026,7 +1064,7 @@ int rrc_gNB_process_NGAP_PDUSESSION_MODIFY_REQ(const ngap_pdusession_modify_req_
+       all_failed = false;
+       session->status = PDU_SESSION_STATUS_NEW;
+       session->cause.type = NGAP_CAUSE_NOTHING;
+-      nr_rrc_update_pdusession(&session->param, sessMod);
++      nr_rrc_update_pdusession(UE, session, sessMod);
+     }
+   }
+ 
+@@ -1081,12 +1119,13 @@ int rrc_gNB_send_NGAP_PDUSESSION_MODIFY_RESP(gNB_RRC_INST *rrc, gNB_RRC_UE_t *UE
+       DevAssert(resp->nb_of_pdusessions <= NGAP_MAX_PDU_SESSION);
+       pdusession_modify_t *p = &resp->pdusessions[resp->nb_of_pdusessions++];
+       p->pdusession_id = session->param.pdusession_id;
+-      FOR_EACH_SEQ_ARR(nr_rrc_qos_t *, qos_session, &session->param.qos) {
++      // report only the QoS flows added/modified by this request: the SMF forwards downlink for each
++      // listed QFI, and treats a response without QoS Flow Add or Modify Response List as a release
++      for (int q = 0; q < session->nb_qos_mod; q++) {
+         DevAssert(p->nb_of_qos_flow < MAX_QOS_FLOWS);
+-        qos_flow_addmod_response_item_t *q = &p->qos[p->nb_of_qos_flow++];
+-        q->qfi = qos_session->qos.qfi;
++        p->qos[p->nb_of_qos_flow++].qfi = session->qos_mod[q];
+       }
+-      p->pdusession_id = session->param.pdusession_id;
++      session->nb_qos_mod = 0;
+     } else if ((session->status == PDU_SESSION_STATUS_NEW) || (session->status == PDU_SESSION_STATUS_ESTABLISHED)) {
+       LOG_D(NR_RRC, "PDU SESSION is NEW or already ESTABLISHED\n");
+     } else if (session->status == PDU_SESSION_STATUS_FAILED) {
+diff --git a/openair2/RRC/NR/rrc_gNB_radio_bearers.c b/openair2/RRC/NR/rrc_gNB_radio_bearers.c
+index c636e9e..6cd00dd 100644
+--- a/openair2/RRC/NR/rrc_gNB_radio_bearers.c
++++ b/openair2/RRC/NR/rrc_gNB_radio_bearers.c
+@@ -73,9 +73,7 @@ nr_rrc_qos_t *add_qos(seq_arr_t *qos, const pdusession_level_qos_parameter_t *in
+   DevAssert(added);
+   LOG_I(NR_RRC, "Added QoS flow with qfi=%d, total number of QoS flows = %ld\n", in->qfi, seq_arr_size(qos));
+ 
+-  // Only one QoS flow is supported
+-  AssertFatal(seq_arr_size(qos) == 1, "only 1 Qos flow supported\n");
+-
++  // Multiple QoS flows of a PDU session (e.g. IMS signalling + voice) are multiplexed on its single DRB
+   return added;
+ }
+ 
+diff --git a/openair2/SDAP/nr_sdap/nr_sdap_entity.c b/openair2/SDAP/nr_sdap/nr_sdap_entity.c
+index 266fff1..d2dd2e5 100644
+--- a/openair2/SDAP/nr_sdap/nr_sdap_entity.c
++++ b/openair2/SDAP/nr_sdap/nr_sdap_entity.c
+@@ -78,6 +78,21 @@ void nr_pdcp_submit_sdap_ctrl_pdu(ue_id_t ue_id, int sdap_ctrl_pdu_drb, nr_sdap_
+   return;
+ }
+ 
++/** @brief SDAP header role (SDAP_UL/DL_TX/RX bits) of @param qfi carried on DRB @param drb_id.
++ *  The presence of the SDAP header is configured per DRB (TS 38.331 SDAP-Config), not per QoS flow:
++ *  a QoS flow that has no mapping rule in this entity (e.g. a 5QI 1 voice flow added by a PDU Session
++ *  Resource Modify and carried on the default DRB) uses the role of the QoS flows mapped to that DRB. */
++static int nr_sdap_get_role(const nr_sdap_entity_t *entity, uint8_t qfi, int drb_id)
++{
++  if (entity->qfi2drb_table[qfi].drb_id == drb_id && entity->qfi2drb_table[qfi].entity_role)
++    return entity->qfi2drb_table[qfi].entity_role;
++  for (int q = 0; q < SDAP_MAX_QFI; q++) {
++    if (entity->qfi2drb_table[q].drb_id == drb_id && entity->qfi2drb_table[q].entity_role)
++      return entity->qfi2drb_table[q].entity_role;
++  }
++  return 0;
++}
++
+ static bool nr_sdap_tx_entity(nr_sdap_entity_t *entity,
+                               protocol_ctxt_t *ctxt_p,
+                               const srb_flag_t srb_flag,
+@@ -105,8 +120,9 @@ static bool nr_sdap_tx_entity(nr_sdap_entity_t *entity,
+   int drb_id = entity->qfi2drb_map(entity, qfi);
+ 
+   if (drb_id != SDAP_MAP_RULE_EMPTY) {
+-    sdap_ul_tx = entity->qfi2drb_table[qfi].entity_role & SDAP_UL_TX; // UE TX entity
+-    sdap_dl_tx = entity->qfi2drb_table[qfi].entity_role & SDAP_DL_TX; // gNB TX entity
++    const int role = nr_sdap_get_role(entity, qfi, drb_id);
++    sdap_ul_tx = role & SDAP_UL_TX; // UE TX entity
++    sdap_dl_tx = role & SDAP_DL_TX; // gNB TX entity
+     LOG_D(SDAP, "TX - QFI: %u is mapped to DRB ID: %d\n", qfi, entity->qfi2drb_table[qfi].drb_id);
+   } else {
+     LOG_E(SDAP, "QFI %u not mapped to any DRB - dropping SDU of size %d\n", qfi, sdu_buffer_size);
+@@ -219,9 +235,10 @@ static void nr_sdap_rx_entity(nr_sdap_entity_t *entity,
+       LOG_E(SDAP, "Invalid QFI %d received in SDAP header\n", qfi);
+       return;
+     }
+-    // Fetch entity role from the qfi2drb_table
+-    sdap_ul_rx = entity->qfi2drb_table[qfi].entity_role & SDAP_UL_RX; // gNB RX entity
+-    sdap_dl_rx = entity->qfi2drb_table[qfi].entity_role & SDAP_DL_RX; // UE RX entity
++    // Fetch entity role of the DRB the PDU was received on (header presence is per DRB)
++    const int role = nr_sdap_get_role(entity, qfi, pdcp_entity);
++    sdap_ul_rx = role & SDAP_UL_RX; // gNB RX entity
++    sdap_dl_rx = role & SDAP_DL_RX; // UE RX entity
+   }
+ 
+ 
+diff --git a/openair3/NGAP/ngap_gNB_handlers.c b/openair3/NGAP/ngap_gNB_handlers.c
+index ddd39b2..f0f1b3f 100644
+--- a/openair3/NGAP/ngap_gNB_handlers.c
++++ b/openair3/NGAP/ngap_gNB_handlers.c
+@@ -1172,6 +1175,7 @@ static bool decodePDUSessionResourceModify(pdusession_transfer_t *out, const OCT
+         /* optional QosFlowAddOrModifyRequestList */
+       case NGAP_ProtocolIE_ID_id_QosFlowAddOrModifyRequestList:
+         out->nb_qos = pdusessionTransfer_ies->value.choice.QosFlowAddOrModifyRequestList.list.count;
++        DevAssert(out->nb_qos <= MAX_QOS_FLOWS);
+         for (int i = 0; i < out->nb_qos; i++) {
+           NGAP_QosFlowAddOrModifyRequestItem_t *item =
+               pdusessionTransfer_ies->value.choice.QosFlowAddOrModifyRequestList.list.array[i];
+@@ -1179,9 +1183,20 @@ static bool decodePDUSessionResourceModify(pdusession_transfer_t *out, const OCT
+         }
+         break;
+ 
++        /* optional QosFlowToReleaseList, e.g. when a voice/video flow ends */
++      case NGAP_ProtocolIE_ID_id_QosFlowToReleaseList:
++        out->nb_qos_release = pdusessionTransfer_ies->value.choice.QosFlowListWithCause.list.count;
++        DevAssert(out->nb_qos_release <= MAX_QOS_FLOWS);
++        for (int i = 0; i < out->nb_qos_release; i++) {
++          NGAP_QosFlowWithCauseItem_t *item = pdusessionTransfer_ies->value.choice.QosFlowListWithCause.list.array[i];
++          out->qos_release[i] = item->qosFlowIdentifier;
++        }
++        break;
++
+       default:
+-        LOG_E(NR_RRC, "Unhandled optional IE %ld\n", pdusessionTransfer_ies->id);
+-        return false;
++        // other optional IEs (e.g. PDU Session AMBR) are not supported, but must not fail the whole request
++        LOG_W(NR_RRC, "Ignoring unsupported optional IE %ld in PDUSessionResourceModifyRequestTransfer\n", pdusessionTransfer_ies->id);
++        break;
+     }
+   }
+   ASN_STRUCT_FREE(asn_DEF_NGAP_PDUSessionResourceModifyRequestTransfer, pdusessionTransfer);
+@@ -1267,16 +1282,12 @@ static int ngap_gNB_handle_pdusession_modify_request(sctp_assoc_t assoc_id, uint
+ 
+     msg->pdusession[i].pdusession_id = item_p->pDUSessionID;
+ 
+-    // check for the NAS PDU
+-    if (item_p->nAS_PDU != NULL && item_p->nAS_PDU->size > 0) {
++    // the NAS PDU is optional (TS 38.413 9.2.1.3), the transfer is always present
++    if (item_p->nAS_PDU != NULL && item_p->nAS_PDU->size > 0)
+       msg->pdusession[i].nas_pdu = create_byte_array(item_p->nAS_PDU->size, item_p->nAS_PDU->buf);
+-      if (!decodePDUSessionResourceModify(&msg->pdusession[i].pdusessionTransfer, item_p->pDUSessionResourceModifyRequestTransfer)) {
+-        NGAP_ERROR("Failed to decode pDUSessionResourceModifyRequestTransfer\n");
+-        return -1;
+-      }
+-    } else {
+-      LOG_W(NGAP, "received pdu session modify with void content for UE %u, pdu session %lu\n", msg->gNB_ue_ngap_id, item_p->pDUSessionID);
+-      continue;
++    if (!decodePDUSessionResourceModify(&msg->pdusession[i].pdusessionTransfer, item_p->pDUSessionResourceModifyRequestTransfer)) {
++      NGAP_ERROR("Failed to decode pDUSessionResourceModifyRequestTransfer\n");
++      return -1;
+     }
+   }
+   itti_send_msg_to_task(TASK_RRC_GNB, ue_desc_p->gNB_instance->instance, message_p);
+diff --git a/openair3/NGAP/ngap_gNB_pdu_session_management.c b/openair3/NGAP/ngap_gNB_pdu_session_management.c
+index 7f4ec2d..f9c8ad8 100644
+--- a/openair3/NGAP/ngap_gNB_pdu_session_management.c
++++ b/openair3/NGAP/ngap_gNB_pdu_session_management.c
+@@ -210,13 +210,13 @@ int ngap_gNB_pdusession_modify_resp(instance_t instance, ngap_pdusession_modify_
+   NGAP_PDUSessionResourceModifyResponse_t *out = &head->value.choice.PDUSessionResourceModifyResponse;
+   /* mandatory */
+   {
++    // asn1cSequenceAdd() already allocates and appends the IE: a second calloc+add left an empty IE
++    // in the list, which made the whole PDU Session Resource Modify Response fail to encode
+     asn1cSequenceAdd(out->protocolIEs.list, NGAP_PDUSessionResourceModifyResponseIEs_t, ie);
+-    ie = (NGAP_PDUSessionResourceModifyResponseIEs_t *)calloc(1, sizeof(NGAP_PDUSessionResourceModifyResponseIEs_t));
+     ie->id = NGAP_ProtocolIE_ID_id_AMF_UE_NGAP_ID;
+     ie->criticality = NGAP_Criticality_ignore;
+     ie->value.present = NGAP_PDUSessionResourceModifyResponseIEs__value_PR_AMF_UE_NGAP_ID;
+     asn_uint642INTEGER(&ie->value.choice.AMF_UE_NGAP_ID, pdusession_modify_resp_p->amf_ue_ngap_id);
+-    asn1cSeqAdd(&out->protocolIEs.list, ie);
+   }
+   /* mandatory */
+   {
+@@ -239,11 +239,13 @@ int ngap_gNB_pdusession_modify_resp(instance_t instance, ngap_pdusession_modify_
+       item->pDUSessionID = pdusession_modify_resp_p->pdusessions[i].pdusession_id;
+ 
+       NGAP_PDUSessionResourceModifyResponseTransfer_t transfer = {0};
+-      asn1cCalloc(transfer.qosFlowAddOrModifyResponseList, tmp);
+-
+-      for (int qos_flow_index = 0; qos_flow_index < pdusession_modify_resp_p->pdusessions[i].nb_of_qos_flow; qos_flow_index++) {
+-        asn1cSequenceAdd(tmp->list, NGAP_QosFlowAddOrModifyResponseItem_t, qos);
+-        qos->qosFlowIdentifier = pdusession_modify_resp_p->pdusessions[i].qos[qos_flow_index].qfi;
++      // the list has SIZE(1..maxnoofQosFlows): omit it when no QoS flow was added/modified (e.g. release only)
++      if (pdusession_modify_resp_p->pdusessions[i].nb_of_qos_flow > 0) {
++        asn1cCalloc(transfer.qosFlowAddOrModifyResponseList, tmp);
++        for (int qos_flow_index = 0; qos_flow_index < pdusession_modify_resp_p->pdusessions[i].nb_of_qos_flow; qos_flow_index++) {
++          asn1cSequenceAdd(tmp->list, NGAP_QosFlowAddOrModifyResponseItem_t, qos);
++          qos->qosFlowIdentifier = pdusession_modify_resp_p->pdusessions[i].qos[qos_flow_index].qfi;
++        }
+       }
+       asn_encode_to_new_buffer_result_t res = {0};
+       res = asn_encode_to_new_buffer(NULL,
+diff --git a/openair3/NGAP/ngap_msg_includes.h b/openair3/NGAP/ngap_msg_includes.h
+index 911461e..2da290a 100644
+--- a/openair3/NGAP/ngap_msg_includes.h
++++ b/openair3/NGAP/ngap_msg_includes.h
+@@ -86,6 +86,7 @@
+ #include "NGAP_Dynamic5QIDescriptor.h"
+ #include "NGAP_PDUSessionResourceModifyRequestTransfer.h"
+ #include "NGAP_QosFlowAddOrModifyRequestItem.h"
++#include "NGAP_QosFlowWithCauseItem.h"
+ #include "NGAP_PDUSessionResourceItemHORqd.h"
+ #include "NGAP_PDUSessionResourceInformationItem.h"
+ #include "NGAP_QosFlowInformationItem.h"

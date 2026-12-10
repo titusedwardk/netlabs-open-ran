@@ -1,0 +1,8 @@
+// OAI nr-uesoftmodem over the air on the second bladeRF (band n1 cell, PLMN 001/01).
+// Radio settings stay on the command line; this file only carries the SIM and PDU session.
+uicc0 = {
+  imsi = "001010000000103";
+  key = "CHANGE_ME_K";
+  opc = "CHANGE_ME_OPC";
+  pdu_sessions = ({ id = 1; type = "IPv4"; dnn = "internet"; nssai_sst = 1; nssai_sd = 0x000001; });
+}

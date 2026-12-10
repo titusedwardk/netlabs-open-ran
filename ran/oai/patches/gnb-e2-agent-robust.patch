@@ -1,0 +1,581 @@
+diff --git a/src/agent/e2_agent.c b/src/agent/e2_agent.c
+index c597fb22..9cb524f3 100644
+--- a/src/agent/e2_agent.c
++++ b/src/agent/e2_agent.c
+@@ -238,19 +238,60 @@ bool pend_event(e2_agent_t* ag, int fd, pending_event_t** p_ev)
+   assert(ag != NULL);
+   assert(fd > 0);
+   assert(*p_ev == NULL);
+-  
+-  assert(bi_map_size(&ag->pending) == 1 );
+ 
+   void* start_it = assoc_front(&ag->pending.left);
+   void* end_it = assoc_end(&ag->pending.left);
+ 
+   void* it = find_if(&ag->pending.left,start_it, end_it, &fd, eq_fd);
+-
+-  assert(it != end_it);
++  if(it == end_it)
++    return false;
+   *p_ev = assoc_value(&ag->pending.left ,it);
+   return *p_ev != NULL;
+ }
+ 
++// Send an E2 SETUP-REQUEST: from e2_start_agent() and from the setup timer.
++static
++void send_setup_request_agent(e2_agent_t* ag)
++{
++  e2_setup_request_t sr = gen_setup_request(&ag->ap.version.type, ag);
++  defer({ e2ap_free_setup_request(&sr); } );
++
++  byte_array_t ba = e2ap_enc_setup_request_ag(&ag->ap, &sr);
++  defer({ free_byte_array(ba); } );
++
++  ag->setup_queued = e2ap_send_bytes_agent(&ag->ep, ba);
++  ag->setup_ticks = 0;
++  ag->setup_busy_ticks = 0;
++}
++
++// The setup timer fired. Resending on every tick queued one more E2 SETUP-REQUEST on the association being set up
++// whenever the RIC was unreachable (an outage queued 40), and the RIC answered each one: duplicate E2 nodes in the
++// RIC and duplicate E2 SETUP RESPONSEs here. Keep one in flight, going by the kernel's association state (SCTP
++// notifications of earlier attempts arrive late and say nothing about the current one):
++//   no association                          send (a new attempt carries it)
++//   being set up or shut down               wait: the last setup is queued on it, or it is about to go
++//   established, setup unanswered           wait 30 s (SCTP is reliable), then send again
++//   established, nothing in flight          send (the association was replaced or the RIC restarted)
++static
++void setup_timer_tick_agent(e2_agent_t* ag)
++{
++  enum { RESEND_UP_TICKS = 10, RESEND_DOWN_TICKS = 100 };
++  int const st = e2ap_assoc_state_agent(&ag->ep);
++  bool const busy = st != SCTP_EMPTY && st != SCTP_CLOSED && st != SCTP_ESTABLISHED;
++  if(busy){
++    ag->setup_ticks = 0;  // the 30 s below count from when the association is up
++    if(++ag->setup_busy_ticks < RESEND_DOWN_TICKS){
++      if(ag->setup_busy_ticks % 10 == 1)
++        printf("[E2 AGENT]: E2 SETUP-REQUEST queued until the association to the nearRT-RIC is up (state %d); not sending another\n", st);
++      return;
++    }
++  }
++  if(st == SCTP_ESTABLISHED && ag->setup_queued && ++ag->setup_ticks < RESEND_UP_TICKS)
++    return;
++  printf("[E2 AGENT]: E2 SETUP REQUEST timeout. Resending again (tx) \n");
++  send_setup_request_agent(ag);
++}
++
+ static
+ void consume_fd_sync(int fd)
+ {
+@@ -309,7 +350,10 @@ async_event_t next_async_event_agent(e2_agent_t* ag)
+     e.type = PENDING_EVENT;
+ 
+   } else {
+-    assert(0!=0 && "Unknown event happened!");
++    // A descriptor nobody owns any more (e.g. a removed timer): drop it from epoll instead of aborting the RAN
++    printf("[E2 AGENT]: event on unknown fd %d, removed\n", fd);
++    rm_fd_asio_agent(&ag->io, fd);
++    e.type = CHECK_STOP_TOKEN_EVENT;
+   }
+   return e;
+ }
+@@ -399,15 +443,7 @@ void e2_event_loop_agent(e2_agent_t* ag)
+         {
+           assert(*e.p_ev == SETUP_REQUEST_PENDING_EVENT && "Unforeseen pending event happened!" );
+ 
+-          // Resend the setup request message
+-          e2_setup_request_t sr = gen_setup_request(&ag->ap.version.type, ag); 
+-          defer({ e2ap_free_setup_request(&sr); } );
+-
+-          printf("[E2 AGENT]: E2 SETUP REQUEST timeout. Resending again (tx) \n");
+-          byte_array_t ba = e2ap_enc_setup_request_ag(&ag->ap, &sr); 
+-          defer({ free_byte_array(ba); } ); 
+-
+-          e2ap_send_bytes_agent(&ag->ep, ba);
++          setup_timer_tick_agent(ag);
+ 
+           consume_fd_sync(e.fd);
+ 
+@@ -484,13 +520,7 @@ void e2_start_agent(e2_agent_t* ag)
+ {
+   assert(ag != NULL);
+ 
+-  // Resend the subscription request message
+-  e2_setup_request_t sr = gen_setup_request(&ag->ap.version.type, ag); 
+-  defer({ e2ap_free_setup_request(&sr);  } );
+-
+   printf("[E2-AGENT]: E2 SETUP-REQUEST tx \n");
+-  byte_array_t ba = e2ap_enc_setup_request_ag(&ag->ap, &sr); 
+-  defer({free_byte_array(ba); } ); 
+ 
+   // A pending event is created along with a timer of 3000 ms,
+   // after which an event will be generated
+@@ -502,7 +532,7 @@ void e2_start_agent(e2_agent_t* ag)
+   bi_map_insert(&ag->pending, &fd_timer, sizeof(fd_timer), &ev, sizeof(ev)); 
+ 
+   // Send the message
+-  e2ap_send_bytes_agent(&ag->ep, ba);
++  send_setup_request_agent(ag);
+ 
+   e2_event_loop_agent(ag);
+ }
+@@ -560,7 +590,12 @@ void e2_async_event_agent(e2_agent_t* ag, uint32_t ric_req_id, void* ind_data)
+     usleep(10);
+   }
+ 
+-  assert(it != l && "Not found RIC Request ID");
++  if(it == l){
++    // The subscription was deleted (or dropped with a lost association) while the RAN prepared this indication.
++    // ind_data stays with the caller's service model allocation; nothing is queued.
++    printf("[E2 AGENT]: aperiodic indication for RIC_REQ_ID %u without a subscription (removed), dropped\n", ric_req_id);
++    return;
++  }
+ 
+   ind_event_t* ind_ev = assoc_rb_tree_key(tree, it);
+ 
+diff --git a/src/agent/e2_agent.h b/src/agent/e2_agent.h
+index 47bb38de..626f44fe 100644
+--- a/src/agent/e2_agent.h
++++ b/src/agent/e2_agent.h
+@@ -83,6 +83,12 @@ typedef struct e2_agent_s
+   _Atomic uint32_t trans_id_setup_req;
+ #endif
+ 
++  // At most one E2 SETUP-REQUEST in flight: true from a sent setup until its response or the loss of the association
++  // (whatever was queued on it is gone). setup_ticks counts the 3 s setup timer since that send.
++  bool setup_queued;
++  int setup_ticks;        // ticks with the association established
++  int setup_busy_ticks;   // ticks with the association being set up / shut down
++
+   atomic_bool stop_token;
+   atomic_bool agent_stopped;
+ } e2_agent_t;
+diff --git a/src/agent/endpoint_agent.c b/src/agent/endpoint_agent.c
+index 246ac090..c9cc40a0 100644
+--- a/src/agent/endpoint_agent.c
++++ b/src/agent/endpoint_agent.c
+@@ -117,6 +117,10 @@ sctp_msg_t e2ap_recv_msg_agent(e2ap_ep_ag_t* ep)
+       int state = n->sn_assoc_change.sac_state;
+       lost = state == SCTP_COMM_LOST || state == SCTP_SHUTDOWN_COMP ||
+              state == SCTP_CANT_STR_ASSOC || state == SCTP_RESTART;
++      // RESTART: the peer restarted, the association is up again but the RIC's state is gone (handled as lost)
++      printf("[E2 AGENT]: SCTP association %s (sac_state %d)\n",
++             state == SCTP_COMM_UP ? "up" : state == SCTP_RESTART ? "restarted by the peer" : "down", state);
++      fflush(stdout);
+     }
+     if(lost) msg.type = SCTP_MSG_ERROR;
+     return msg;
+@@ -131,7 +135,7 @@ sctp_msg_t e2ap_recv_msg_agent(e2ap_ep_ag_t* ep)
+   return msg;
+ }
+ 
+-void e2ap_send_bytes_agent(e2ap_ep_ag_t* ep, byte_array_t ba)
++bool e2ap_send_bytes_agent(e2ap_ep_ag_t* ep, byte_array_t ba)
+ {
+   assert(ep != NULL);
+   assert(ba.buf && ba.len > 0);
+@@ -147,8 +151,27 @@ void e2ap_send_bytes_agent(e2ap_ep_ag_t* ep, byte_array_t ba)
+   cmsg->cmsg_len = CMSG_LEN(sizeof(ep->sri));
+   memcpy(CMSG_DATA(cmsg), &ep->sri, sizeof(ep->sri));
+   // A missing RIC must neither block the agent nor deliver SIGPIPE to the gNB.
+-  if(sendmsg(ep->base.fd, &msg, MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
++  if(sendmsg(ep->base.fd, &msg, MSG_DONTWAIT | MSG_NOSIGNAL) < 0){
+     fprintf(stderr, "[E2 AGENT]: SCTP send unavailable: %s\n", strerror(errno));
++    return false;
++  }
++  return true;
++}
++
++int e2ap_assoc_state_agent(e2ap_ep_ag_t* ep)
++{
++  assert(ep != NULL);
++  struct sctp_paddrinfo pinfo = {0};
++  memcpy(&pinfo.spinfo_address, &ep->to, sizeof(ep->to));
++  socklen_t len = sizeof(pinfo);
++  if(getsockopt(ep->base.fd, IPPROTO_SCTP, SCTP_GET_PEER_ADDR_INFO, &pinfo, &len) < 0)
++    return SCTP_EMPTY; // no association to the RIC's address
++  // An association still being set up has no association id yet (0), and SCTP_STATUS refuses it (EINVAL)
++  struct sctp_status st = {.sstat_assoc_id = pinfo.spinfo_assoc_id};
++  len = sizeof(st);
++  if(pinfo.spinfo_assoc_id == 0 || getsockopt(ep->base.fd, IPPROTO_SCTP, SCTP_STATUS, &st, &len) < 0)
++    return SCTP_COOKIE_WAIT;
++  return st.sstat_state;
+ }
+ 
+ void e2ap_free_ep_agent(e2ap_ep_ag_t* ep)
+diff --git a/src/agent/endpoint_agent.h b/src/agent/endpoint_agent.h
+index 8861646f..90091a0d 100644
+--- a/src/agent/endpoint_agent.h
++++ b/src/agent/endpoint_agent.h
+@@ -24,6 +24,7 @@
+ 
+ #include "lib/ep/e2ap_ep.h"   // for e2ap_ep_t
+ #include "util/byte_array.h"  // for byte_array_t
++#include <stdbool.h>
+ 
+ typedef struct e2ap_ep_ag
+ {
+@@ -44,7 +45,12 @@ void e2ap_free_ep_agent(e2ap_ep_ag_t* ep);
+ 
+ sctp_msg_t e2ap_recv_msg_agent(e2ap_ep_ag_t* ep);
+ 
+-void e2ap_send_bytes_agent(e2ap_ep_ag_t* ep, byte_array_t ba);
++// false when the kernel refused the data (nothing was queued)
++bool e2ap_send_bytes_agent(e2ap_ep_ag_t* ep, byte_array_t ba);
++
++// State of the association to the RIC as the kernel sees it (enum sctp_sstat_state; SCTP_EMPTY: none). On this
++// one-to-many socket a send while an association is still being set up is queued on that association.
++int e2ap_assoc_state_agent(e2ap_ep_ag_t* ep);
+ 
+ #endif
+ 
+diff --git a/src/agent/msg_handler_agent.c b/src/agent/msg_handler_agent.c
+index 6effa77a..a29a1bff 100644
+--- a/src/agent/msg_handler_agent.c
++++ b/src/agent/msg_handler_agent.c
+@@ -50,13 +50,43 @@ bool check_valid_msg_type(e2_msg_type_t msg_type )
+       || msg_type == E2_CONNECTION_UPDATE;
+ }
+ 
++// Aperiodic subscriptions have no timer fd. Upstream keyed all of them with fd 0, so with two of them the bi_map
++// left side held duplicate keys and removing one could extract the other one's node (bimap.c asserts). Each one now
++// gets its own key above any real file descriptor.
++#define APERIODIC_IND_KEY_BASE (1 << 30)
++
+ static inline
+ bool not_aperiodic_ind_event(int fd)
+ {
+   assert(fd > -1);
+ 
+-  // 0 value used for aperiodic indication events
+-  return fd != 0;
++  // 0 (upstream) or >= APERIODIC_IND_KEY_BASE: aperiodic indication events
++  return fd != 0 && fd < APERIODIC_IND_KEY_BASE;
++}
++
++// Logs a RIC message the agent does not implement, instead of assert(0): the RIC must not be able to stop the RAN.
++static
++e2ap_msg_t ignore_msg_agent(const e2ap_msg_t* msg, const char* name)
++{
++  assert(msg != NULL);
++  printf("[E2 AGENT]: %s (E2AP type %d) rx: not implemented, ignored\n", name, msg->type);
++  fflush(stdout);
++  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
++  return ans;
++}
++
++// sm_plugin_ag() asserts on an unknown RAN function ID, which comes from the RIC. NULL when not found.
++static
++sm_agent_t* find_sm_agent(e2_agent_t* ag, uint16_t ran_func_id)
++{
++  assert(ag != NULL);
++  if(ran_func_id == 0)
++    return NULL;
++  lock_guard(&ag->plugin.sm_ds_mtx);
++  void* start_it = assoc_front(&ag->plugin.sm_ds);
++  void* end_it = assoc_end(&ag->plugin.sm_ds);
++  void* it = find_if(&ag->plugin.sm_ds, start_it, end_it, &ran_func_id, eq_ran_func_id);
++  return it == end_it ? NULL : assoc_value(&ag->plugin.sm_ds, it);
+ }
+ 
+ static
+@@ -97,6 +127,25 @@ bool stop_ind_event(e2_agent_t* ag, ric_gen_id_t id)
+   return true;;
+ }
+ 
++// The association to the RIC is gone: its subscriptions died with it (a new E2 SETUP starts with none), so stop
++// every indication timer instead of sending reports into a dead association or to a restarted RIC that never asked.
++void stop_all_ind_event_agent(e2_agent_t* ag)
++{
++  assert(ag != NULL);
++  size_t n = 0;
++  lock_guard(&ag->mtx_ind_event);
++  while(bi_map_size(&ag->ind_event) > 0){
++    void* it = assoc_rb_tree_front(&ag->ind_event.right);
++    ind_event_t const* ev = assoc_rb_tree_key(&ag->ind_event.right, it);
++    ric_gen_id_t const id = ev->ric_id;
++    if(stop_ind_event(ag, id) == false)
++      break;
++    ++n;
++  }
++  if(n > 0)
++    printf("[E2 AGENT]: association to the nearRT-RIC lost: %zu subscription(s) dropped\n", n);
++}
++
+ void init_handle_msg_agent(size_t len, handle_msg_fp_agent (*handle_msg)[len])
+ {
+   assert(len == NONE_E2_MSG_TYPE);
+@@ -123,8 +172,8 @@ e2ap_msg_t e2ap_msg_handle_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(msg != NULL);
+   const e2_msg_type_t msg_type = msg->type;
+-  assert(check_valid_msg_type(msg_type) == true);
+-  assert(ag->handle_msg[ msg_type ] != NULL);
++  if(check_valid_msg_type(msg_type) == false || ag->handle_msg[msg_type] == NULL)
++    return ignore_msg_agent(msg, "Unexpected E2AP message");
+   return ag->handle_msg[msg_type](ag, msg); 
+ }
+ 
+@@ -132,9 +181,8 @@ static inline
+ bool supported_ric_subscription_request(ric_subscription_request_t const* sr)
+ {
+   assert(sr != NULL);
+-  assert(sr->len_action == 1 && "Only one action supported" );
+-  assert(sr->action->type == RIC_ACT_REPORT && "Only report supported" );
+-  return true;
++  // Only one REPORT action is supported. Anything else is the RIC's mistake: refuse it, do not abort the RAN.
++  return sr->len_action == 1 && sr->action != NULL && sr->action->type == RIC_ACT_REPORT;
+ }
+ 
+ static
+@@ -176,13 +224,25 @@ e2ap_msg_t e2ap_handle_subscription_request_agent(e2_agent_t* ag, const e2ap_msg
+   assert(msg->type == RIC_SUBSCRIPTION_REQUEST);
+ 
+   ric_subscription_request_t const* sr = &msg->u_msgs.ric_sub_req;
+-  assert(supported_ric_subscription_request(sr) == true);
+ 
+   printf("[E2 AGENT]: RIC_SUBSCRIPTION_REQUEST rx RAN_FUNC_ID %d RIC_REQ_ID %d\n", sr->ric_id.ran_func_id, sr->ric_id.ric_req_id);
+ 
+-  sm_subs_data_t data = generate_sm_subs_data(sr);
+   uint16_t const ran_func_id = sr->ric_id.ran_func_id; 
+-  sm_agent_t* sm = sm_plugin_ag(&ag->plugin, ran_func_id);
++  sm_agent_t* sm = find_sm_agent(ag, ran_func_id);
++  if(sm == NULL || supported_ric_subscription_request(sr) == false){
++    printf("[E2 AGENT]: RIC_SUBSCRIPTION_REQUEST RAN_FUNC_ID %d RIC_REQ_ID %d not supported (unknown RAN function or not one REPORT action), ignored\n", ran_func_id, sr->ric_id.ric_req_id);
++    return (e2ap_msg_t){.type = NONE_E2_MSG_TYPE};
++  }
++
++  // A RIC that restarted numbers its requests from the start again; the same ID must replace, not duplicate.
++  ind_event_t const known = {.ric_id = sr->ric_id};
++  void* end_r = assoc_rb_tree_end(&ag->ind_event.right);
++  if(find_if_rb_tree(&ag->ind_event.right, assoc_rb_tree_front(&ag->ind_event.right), end_r, (void*)&known, eq_ind_event) != end_r){
++    printf("[E2 AGENT]: RIC_REQ_ID %d was already subscribed: the old subscription is replaced\n", sr->ric_id.ric_req_id);
++    stop_ind_event(ag, sr->ric_id);
++  }
++
++  sm_subs_data_t data = generate_sm_subs_data(sr);
+   
+   //subscribe_timer_t t = sm->proc.on_subscription(sm, &data);
+   //assert(t.ms > -2 && "Bug? 0 = create pipe value"); 
+@@ -208,7 +268,9 @@ e2ap_msg_t e2ap_handle_subscription_request_agent(e2_agent_t* ag, const e2ap_msg
+     ev.free_subs_aperiodic = subs.aper.free_aper_subs;
+     // Aperiodic indication generated i.e., the RAN will generate it via 
+     // void async_event_agent_api(uint32_t ric_req_id, void* ind_data);
+-    int fd = 0;
++    static int next_aper_key = APERIODIC_IND_KEY_BASE;
++    int fd = next_aper_key++;
++    if(next_aper_key == INT32_MAX) next_aper_key = APERIODIC_IND_KEY_BASE;
+     lock_guard(&ag->mtx_ind_event);
+     bi_map_insert(&ag->ind_event, &fd, sizeof(int), &ev, sizeof(ev));
+   } else {
+@@ -276,7 +338,11 @@ e2ap_msg_t e2ap_handle_control_request_agent(e2_agent_t* ag, const e2ap_msg_t* m
+   assert(msg->type == RIC_CONTROL_REQUEST);
+  
+   ric_control_request_t const* ctrl_req = &msg->u_msgs.ric_ctrl_req;
+-  assert(ctrl_req->ack_req != NULL && *ctrl_req->ack_req == RIC_CONTROL_REQUEST_ACK );
++  if(ctrl_req->ack_req == NULL || *ctrl_req->ack_req != RIC_CONTROL_REQUEST_ACK
++     || find_sm_agent(ag, ctrl_req->ric_id.ran_func_id) == NULL){
++    printf("[E2 AGENT]: RIC_CONTROL_REQUEST RAN_FUNC_ID %d without ACK request or for an unknown RAN function, ignored\n", ctrl_req->ric_id.ran_func_id);
++    return (e2ap_msg_t){.type = NONE_E2_MSG_TYPE};
++  }
+ 
+   sm_ctrl_req_data_t data = {.ctrl_hdr = ctrl_req->hdr.buf,
+                           .len_hdr = ctrl_req->hdr.len,
+@@ -311,17 +377,28 @@ e2ap_msg_t e2ap_handle_error_indication_agent(e2_agent_t* ag, const e2ap_msg_t*
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
++  return ignore_msg_agent(msg, "E2AP ERROR INDICATION");
++}
+ 
+-  e2ap_msg_t ans = {0};
+-  return ans; 
++static
++bool eq_pending_event_agent(const void* value, const void* key)
++{
++  return *(pending_event_t const*)value == *(pending_event_t const*)key;
+ }
+ 
++// false when no such event is pending. Before, this was the incident's abort: a second E2 SETUP RESPONSE (the RIC
++// answering setups that queued up while the association was down, or the timer's resend) extracted a key the first
++// response had already removed -> assoc_rb_tree_extract(): "Trying to extract a key not found in the tree".
+ static
+-void stop_pending_event(e2_agent_t* ag, pending_event_t event)
++bool stop_pending_event(e2_agent_t* ag, pending_event_t event)
+ {
+   assert(ag != NULL);
+ 
++  void* end_it = assoc_rb_tree_end(&ag->pending.right);
++  void* it = find_if_rb_tree(&ag->pending.right, assoc_rb_tree_front(&ag->pending.right), end_it, &event, eq_pending_event_agent);
++  if(it == end_it)
++    return false;
++
+   void (*free_pending_event)(void*)=NULL;
+   int* fd = bi_map_extract_right(&ag->pending, &event, sizeof(event), free_pending_event);
+   assert(*fd > 0);
+@@ -329,6 +406,7 @@ void stop_pending_event(e2_agent_t* ag, pending_event_t event)
+   //event = %d \n", *fd);
+   rm_fd_asio_agent(&ag->io, *fd);
+   free(fd);
++  return true;
+ }
+ 
+ 
+@@ -341,7 +419,12 @@ e2ap_msg_t e2ap_handle_setup_response_agent(e2_agent_t* ag, const e2ap_msg_t* ms
+ 
+   // Stop the timer
+   pending_event_t ev = SETUP_REQUEST_PENDING_EVENT;
+-  stop_pending_event(ag,ev);
++  if(stop_pending_event(ag,ev) == false){
++    printf("[E2 AGENT]: E2 SETUP RESPONSE (transaction ID %u) without a pending E2 SETUP-REQUEST: duplicate or late answer, ignored\n", msg->u_msgs.e2_stp_resp.trans_id);
++    fflush(stdout);
++    return (e2ap_msg_t){.type = NONE_E2_MSG_TYPE};
++  }
++  ag->setup_queued = false;
+ 
+ #if defined(E2AP_V2) || defined(E2AP_V3)
+   assert(ag->trans_id_setup_req > 0 && "Receiving an E2 SETUP-RESPONSE, eventhough not E2 SETUP-REQUEST not sent from this E2 Node" );
+@@ -412,10 +495,12 @@ e2ap_msg_t e2ap_handle_setup_failure_agent(e2_agent_t* ag, const e2ap_msg_t* msg
+ 
+   e2_setup_failure_t const* e2_stp_fail = &msg->u_msgs.e2_stp_fail;
+ 	int const present = e2_stp_fail->cause.present;
+-  assert(present < 6);
+   int const idx = e2_stp_fail->cause.ricRequest;
+-  assert(idx < 11);
+-  printf("[E2-AGENT]: E2 SETUP FAILURE rx %s %s\n", str[present], str2[present][idx]);
++  // The cause comes from the RIC: print it when it is in range, never index out of the tables or assert.
++  if(present >= 0 && present < 6 && idx >= 0 && idx < 11 && str2[present][idx] != NULL)
++    printf("[E2-AGENT]: E2 SETUP FAILURE rx %s %s\n", str[present], str2[present][idx]);
++  else
++    printf("[E2-AGENT]: E2 SETUP FAILURE rx cause %d/%d\n", present, idx);
+ 
+   e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+   return ans; 
+@@ -425,79 +510,55 @@ e2ap_msg_t e2ap_handle_reset_request_agent(e2_agent_t* ag, const e2ap_msg_t* msg
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "E2AP RESET REQUEST");
+ }
+ 
+ e2ap_msg_t e2ap_handle_reset_response_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "E2AP RESET RESPONSE");
+ }
+   
+ e2ap_msg_t e2ap_handle_service_update_ack_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "RIC SERVICE UPDATE ACKNOWLEDGE");
+ }
+ 
+ e2ap_msg_t e2ap_handle_service_update_failure_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "RIC SERVICE UPDATE FAILURE");
+ }
+ 
+ e2ap_msg_t e2ap_handle_service_query_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "RIC SERVICE QUERY");
+ }
+ 
+ e2ap_msg_t e2ap_handle_node_configuration_update_ack_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "E2 NODE CONFIGURATION UPDATE ACKNOWLEDGE");
+ }
+ 
+ e2ap_msg_t e2ap_handle_node_configuration_update_failure_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "E2 NODE CONFIGURATION UPDATE FAILURE");
+ }
+ 
+ e2ap_msg_t e2ap_handle_connection_update_agent(e2_agent_t* ag, const e2ap_msg_t* msg)
+ {
+   assert(ag != NULL);
+   assert(msg != NULL);
+-  assert(0!=0 && "Not implemented");
+-
+-  e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+-  return ans; 
++  return ignore_msg_agent(msg, "E2 CONNECTION UPDATE");
+ }
+ 
+diff --git a/src/agent/msg_handler_agent.h b/src/agent/msg_handler_agent.h
+index 2c187fda..e54e0b7d 100644
+--- a/src/agent/msg_handler_agent.h
++++ b/src/agent/msg_handler_agent.h
+@@ -31,6 +31,9 @@ void init_handle_msg_agent(size_t len, handle_msg_fp_agent (*handle_msg)[len]);
+ 
+ e2ap_msg_t e2ap_msg_handle_agent(e2_agent_t* agent, const e2ap_msg_t* msg);
+ 
++// Stop every indication event (the association to the RIC was lost)
++void stop_all_ind_event_agent(e2_agent_t* ag);
++
+ ///////////////////////////////////////////////////////////////////////////////////////////////////
+ // O-RAN E2APv01.01: Messages for Global Procedures ///////////////////////////////////////////////
+ ///////////////////////////////////////////////////////////////////////////////////////////////////
+diff --git a/src/agent/not_handler_agent.c b/src/agent/not_handler_agent.c
+index f750f79e..2ad406ba 100644
+--- a/src/agent/not_handler_agent.c
++++ b/src/agent/not_handler_agent.c
+@@ -5,6 +5,7 @@
+ #include <stdio.h>
+ 
+ #include "../lib/pending_events.h"
++#include "msg_handler_agent.h"
+ 
+ void notification_handle_ag(e2_agent_t* ag, sctp_msg_t const* msg)
+ {
+@@ -14,6 +15,12 @@ void notification_handle_ag(e2_agent_t* ag, sctp_msg_t const* msg)
+   // One setup timer already runs while the RIC is unavailable. Repeated socket
+   // errors must not insert duplicate pending events (pend_event asserts size 1).
+   memset(&ag->ep.sri, 0, sizeof(ag->ep.sri));
++
++  // Whatever was queued on the lost association is gone, and so are the RIC's subscriptions: the next setup timer
++  // tick sends a new E2 SETUP-REQUEST, and no indication goes to a RIC that never asked for it.
++  ag->setup_queued = false;
++  stop_all_ind_event_agent(ag);
++
+   if(bi_map_size(&ag->pending) != 0) return;
+ 
+   // A pending event is created along with a timer of 3000 ms,

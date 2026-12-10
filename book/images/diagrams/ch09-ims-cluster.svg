@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" viewBox="0 0 1000 690" role="img" aria-labelledby="title desc">
+<title id="title">IMS in the cluster</title><desc id="desc">N2 connects the gNB to AMF, N3 to a dedicated IMS UPF, N4 from SMF to the headless PFCP endpoint and N5 from P-CSCF through SCP to PCF. UPF, proxy and relay share one network namespace.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="none" stroke="#172b4d"/></marker></defs>
+<rect width="1000" height="690" fill="#fff"/>
+<g font-family="sans-serif" font-size="16" fill="#172b4d" stroke="#172b4d" stroke-width="1.5">
+<rect x="18" y="74" width="150" height="92" rx="6" fill="#edf2f7"/><rect x="18" y="248" width="150" height="82" rx="6" fill="#edf2f7"/>
+<rect x="208" y="30" width="770" height="175" rx="8" fill="#fff"/>
+<rect x="235" y="83" width="125" height="62" fill="#edf2f7"/><rect x="407" y="83" width="125" height="62" fill="#edf2f7"/>
+<rect x="578" y="83" width="145" height="62" fill="#edf2f7"/><rect x="770" y="83" width="175" height="62" fill="#edf2f7"/>
+<rect x="208" y="232" width="770" height="435" rx="8" fill="#fff"/>
+<rect x="235" y="286" width="484" height="202" rx="8" fill="#edf2f7"/>
+<rect x="253" y="339" width="130" height="92" fill="#fff"/><rect x="411" y="339" width="130" height="92" fill="#fff"/><rect x="568" y="339" width="132" height="92" fill="#fff"/>
+<rect x="760" y="289" width="185" height="57" fill="#edf2f7"/><rect x="760" y="391" width="185" height="57" fill="#edf2f7"/>
+<rect x="235" y="548" width="213" height="67" fill="#edf2f7"/><rect x="490" y="548" width="220" height="67" fill="#edf2f7"/><rect x="760" y="548" width="185" height="67" fill="#edf2f7"/>
+<g fill="none" marker-end="url(#arrow)">
+<path d="M168 113H235"/><path d="M168 150H193V372H253"/><path d="M440 145V263H319V339"/>
+<path d="M510 339V175H651V145"/><path d="M723 114H770"/>
+<path d="M541 384H568"/><path d="M530 339V317H760"/><path d="M852 346V391"/><path d="M852 448V548"/>
+<path d="M360 114H407"/><path d="M90 248V166"/>
+</g>
+</g>
+<g font-family="sans-serif" font-size="16" fill="#172b4d">
+<text x="30" y="103">gNB / O-DU</text><text x="30" y="129">RAN 10.10.0.50</text><text x="30" y="155">SDR or 7.2x O-RU</text>
+<text x="31" y="277">UE IMS tunnel</text><text x="31" y="302">10.46.0.0/16</text>
+<text x="98" y="214" font-size="14">radio / rfsim</text>
+<text x="228" y="58">namespace open5gs</text><text x="270" y="120">AMF</text><text x="442" y="120">SMF</text><text x="631" y="120">SCP</text><text x="831" y="120">PCF</text>
+<text x="172" y="89">N2</text><text x="218" y="178">N2 10.10.0.241:38412</text>
+<text x="660" y="192">N5 HTTP via SCP :7777</text><text x="229" y="258">namespace ims</text>
+<text x="251" y="311">ims-core pod · shared network namespace</text>
+<text x="280" y="366">IMS UPF</text><text x="268" y="392">N4 :8805</text><text x="268" y="417">N3 :2152</text>
+<text x="437" y="370">P-CSCF</text><text x="425" y="397">SIP :5060</text><text x="423" y="422">N5 :7777</text>
+<text x="584" y="366">RTPEngine</text><text x="581" y="393">RTP ports</text><text x="576" y="419">49000–50000</text>
+<text x="261" y="461">ogstun2 gateway / P-CSCF: 10.46.0.1</text>
+<text x="235" y="516">N3 external: 10.10.0.243 · UDP 2152</text><text x="186" y="300" text-anchor="middle" transform="rotate(-90 186 300)">N3 GTP-U</text><text x="332" y="278">N4 headless PFCP</text>
+<text x="780" y="323">I-CSCF SIP :4060</text><text x="780" y="425">S-CSCF SIP :6060</text>
+<text x="739" y="496">Cx Diameter :3875</text><text x="788" y="577">PyHSS</text><text x="775" y="601">API :8080</text>
+<text x="250" y="574">IMS DNS · UDP/TCP 53</text><text x="269" y="600">10.96.53.53</text><text x="520" y="576">MySQL · TCP 3306</text><text x="511" y="601">persistent local-path PVC</text>
+<text x="234" y="644">N4 resolves ims-upf-pfcp.ims.svc.cluster.local → current pod IP; no kube-proxy NAT</text>
+</g></svg>

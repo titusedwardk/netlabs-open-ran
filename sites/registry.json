@@ -1,0 +1,28 @@
+{
+  "core": {
+    "wg_server_ip": "10.200.0.1",
+    "wg_endpoint": "10.10.0.11:51820",
+    "wg_interface_on_hub": "wg0",
+    "wg_server_pubkey": "",
+    "site_allowed_ips": "10.200.0.0/24",
+    "admin_client_range": "10.200.0.180-10.200.0.191",
+    "client_range": "10.200.0.192-10.200.0.250",
+    "mcc": "001",
+    "mnc": "01",
+    "sst": 1,
+    "sd": "000001",
+    "default_tac": 1,
+    "default_dl_mhz": 2164.85,
+    "amf_n2_ip": "10.10.0.241",
+    "tcp_fallback": {
+      "ssh": "10.10.0.11:22",
+      "host_key": "",
+      "user": "labuser",
+      "hub_port": 51822,
+      "local_udp": 51821
+    }
+  },
+  "sites": [],
+  "nodes": [],
+  "clients": []
+}
